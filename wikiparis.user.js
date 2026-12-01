@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         Wikiparis – pont WikiMasters
 // @namespace    https://julesdev3001.github.io/wikiparis/
-// @version      1.0.0
+// @version      1.1.0
 // @description  Permet à l'Admin Wikiparis de synchroniser ta collection WikiMasters et de créer les échanges des cartes gagnées.
 // @match        https://julesdev3001.github.io/wikiparis/*
 // @grant        GM_xmlhttpRequest
@@ -13,10 +13,12 @@
 (function () {
   'use strict';
   var BASE = 'https://www.wiki-masters.com';
-  // Seules ces requêtes sont autorisées (lecture collection, amis, prix ; création d'échange)
+  // Seules ces requêtes sont autorisées (collection, amis, prix, échanges)
   var ALLOWED = [
     /^GET \/api\/my-collection(\/stats)?\?[\w=&]*$/,
     /^GET \/api\/friends$/,
+    /^GET \/api\/trades\?active=1$/,
+    /^PATCH \/api\/trades\/[\w-]+$/,
     /^GET \/api\/marketplace\/cards\/[\w-]+\/price-history$/,
     /^POST \/api\/trades$/
   ];
@@ -24,7 +26,7 @@
   window.addEventListener('message', function (e) {
     if (e.origin !== location.origin || !e.data || typeof e.data !== 'object') return;
     var d = e.data;
-    if (d.type === 'wpx-ping') { reply({ type: 'wpx-ready', version: '1.0.0' }); return; }
+    if (d.type === 'wpx-ping') { reply({ type: 'wpx-ready', version: '1.1.0' }); return; }
     if (d.type !== 'wpx-req') return;
     var method = String(d.method || 'GET').toUpperCase();
     var path = String(d.path || '');
@@ -46,5 +48,5 @@
       ontimeout: function () { reply({ type: 'wpx-res', id: d.id, status: 0, text: 'Délai dépassé' }); }
     });
   });
-  reply({ type: 'wpx-ready', version: '1.0.0' });
+  reply({ type: 'wpx-ready', version: '1.1.0' });
 })();
