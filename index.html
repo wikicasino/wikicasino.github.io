@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wikiparis</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf9,#121418);--panel:light-dark(#fff,#1b1e24);--ink:light-dark(#16181d,#eceef2);--mut:light-dark(#5d6470,#9aa1ad);--line:light-dark(#dfe1e6,#2c3039);--link:light-dark(#3366cc,#7fa6ff);--felt:light-dark(#1f3b73,#162a52);
+--c-commune:#8a919c;--c-peu-commune:#2f9e5b;--c-rare:#2f6fd6;--c-super-rare:#8a3fd1;--c-legendaire:#d69a12}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Crimson Pro",Georgia,serif;line-height:1.05;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,4vw,44px)}h2{font-size:26px;margin-bottom:12px}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--panel)}
+.bal{display:flex;gap:10px;align-items:baseline;white-space:nowrap}.bal b{font-size:28px;font-family:"Crimson Pro",serif}.bal span{color:var(--mut);font-size:14px}
+nav{display:flex;flex-wrap:wrap;gap:6px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line)}
+nav button{background:none;border:1px solid transparent;color:var(--mut);font:inherit;font-weight:500;padding:9px 14px;border-radius:999px;cursor:pointer;min-height:44px}
+nav button[aria-current=true]{color:var(--ink);border-color:var(--line);background:var(--panel)}
+.band{padding:clamp(22px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
+.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;background:var(--felt);color:#fff;border-radius:18px;padding:clamp(20px,4vw,44px)}
+.stage p{color:#c9d6f2;margin:8px 0 18px}
+@media(max-width:700px){.stage{grid-template-columns:1fr}}
+.slot{perspective:900px;display:grid;place-items:center;min-height:330px}
+.card3{width:220px;height:310px;position:relative;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
+.card3.flip{transform:rotateY(180deg)}
+.face{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 40px #0006}
+.back{background:repeating-linear-gradient(135deg,#2a4f99 0 14px,#24468a 14px 28px);border:6px solid #fff;align-items:center;justify-content:center;font:700 64px "Crimson Pro",serif;color:#fff}
+.front{transform:rotateY(180deg);background:#fff;color:#16181d;border:6px solid var(--rc,#8a919c)}
+.front .rb{background:var(--rc,#8a919c);color:#fff;font-size:13px;font-weight:600;padding:6px 12px}
+.front .nm{font:700 26px/1.1 "Crimson Pro",serif;padding:18px 14px;flex:1;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}
+.front .vl{border-top:1px solid #e3e5ea;padding:10px 14px;font-size:14px;color:#5d6470}
+.ctrl{display:flex;flex-direction:column;gap:12px}
+.big{font:600 17px "IBM Plex Sans",sans-serif;background:#fff;color:#16181d;border:0;border-radius:12px;padding:14px 22px;min-height:52px;cursor:pointer}
+.big:disabled{opacity:.5;cursor:not-allowed}
+.btn{font:inherit;font-weight:500;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer}
+.btn.pri{background:var(--link);border-color:var(--link);color:#fff}
+.btn:focus-visible,.big:focus-visible,nav button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+input,select,textarea{font:16px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.stage input,.stage select{background:#fff;color:#16181d;border:0}
+label{font-size:14px;display:block;margin-bottom:4px}
+.res{font:700 22px "Crimson Pro",serif;min-height:30px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
+.mini{background:var(--panel);border:1px solid var(--line);border-top:6px solid var(--rc);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
+.mini b{font-family:"Crimson Pro",serif;font-size:20px;line-height:1.1;overflow-wrap:anywhere}
+.mini small{color:var(--mut)}.mini.won{opacity:.55}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--rc);border-radius:999px;padding:2px 9px;white-space:nowrap;width:fit-content}
+table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--mut);font-weight:500;font-size:13px}
+td.n{text-align:right;white-space:nowrap}
+.cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}@media(max-width:800px){.cols{grid-template-columns:1fr}}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 120px}
+.note{color:var(--mut);font-size:14px}
+.login{max-width:420px;margin:8vh auto;display:flex;flex-direction:column;gap:14px;padding:0 16px}
+.discord{background:#5865f2;border-color:#5865f2;color:#fff}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
+#toast.on{opacity:1}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){.card3{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<header class="top">
+  <h1>Wikiparis</h1>
+  <div class="bal" id="balBox" hidden><b id="bal">—</b><span>wikibidous sur ton compte</span></div>
+</header>
+
+<!-- Écran de connexion -->
+<section class="login" id="login" hidden>
+  <h2>Connexion</h2>
+  <p class="note">Connecte-toi pour jouer. Ton solde et tes cartes sont gérés par le serveur.</p>
+  <button class="btn discord" id="lDiscord">Se connecter avec Discord</button>
+  <p class="note" style="text-align:center;margin:0">ou par lien magique</p>
+  <form id="lMail" class="row"><div><label for="mail">E-mail</label><input id="mail" type="email" required autocomplete="email"></div><button class="btn pri">Recevoir le lien</button></form>
+</section>
+
+<div id="app" hidden>
+<nav id="nav">
+  <button data-v="booster">Booster</button>
+  <button data-v="pari">Pari ciblé</button>
+  <button data-v="collection">Collection</button>
+  <button data-v="historique">Historique</button>
+  <button data-v="compte">Compte</button>
+  <button data-v="admin" hidden id="navAdmin">Admin</button>
+</nav>
+<main>
+  <section class="band" data-p="booster" hidden>
+    <div class="stage">
+      <div class="slot"><div class="card3" id="c1"><div class="face back">W</div><div class="face front" id="f1"></div></div></div>
+      <div class="ctrl">
+        <h2>Ouvre un booster</h2>
+        <p id="bInfo"></p>
+        <button class="big" id="bGo">Ouvrir</button>
+        <div class="res" id="bRes" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" data-p="pari" hidden>
+    <div class="stage">
+      <div class="slot"><div class="card3" id="c2"><div class="face back">W</div><div class="face front" id="f2"></div></div></div>
+      <div class="ctrl">
+        <h2>Vise une carte précise</h2>
+        <p>Ta chance de gagner = ta mise ÷ la valeur de la carte. Miser la valeur entière = 100 %.</p>
+        <div><label for="pCard">Carte</label><select id="pCard"></select></div>
+        <div><label for="pStake">Mise (wikibidous)</label><input id="pStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
+        <div class="res" id="pOdds"></div>
+        <button class="big" id="pGo">Parier</button>
+        <div class="res" id="pRes" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" data-p="collection" hidden>
+    <h2>Collection en jeu</h2>
+    <p class="note" id="colInfo"></p>
+    <div class="grid" id="colGrid"></div>
+  </section>
+
+  <section class="band" data-p="historique" hidden>
+    <h2>Derniers coups</h2>
+    <table class="stack"><thead><tr><th>Joueur</th><th>Jeu</th><th>Mise</th><th>Résultat</th><th>Livraison</th></tr></thead><tbody id="hist"></tbody></table>
+  </section>
+
+  <section class="band" data-p="compte" hidden>
+    <div class="cols">
+      <div class="box">
+        <h2>Ton pseudo</h2>
+        <form id="psForm" class="row"><div><label for="ps">Pseudo affiché</label><input id="ps" maxlength="40" required></div><button class="btn pri">Enregistrer</button></form>
+        <p class="note">Pour recharger ton solde, verse des wikibidous à l'admin dans WikiMasters : il te crédite ensuite ici.</p>
+        <button class="btn" id="logout">Se déconnecter</button>
+      </div>
+      <div class="box">
+        <h2>Classement des soldes</h2>
+        <table><thead><tr><th>Joueur</th><th>Solde</th></tr></thead><tbody id="rank"></tbody></table>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" data-p="admin" hidden>
+    <div class="cols">
+      <div class="box">
+        <h2>À livrer dans WikiMasters</h2>
+        <p class="note">Mets la carte aux enchères à 1 wikibidou ou propose un échange, puis marque-la livrée.</p>
+        <table class="stack"><thead><tr><th>Gagnant</th><th>Carte</th><th></th></tr></thead><tbody id="todo"></tbody></table>
+      </div>
+      <div class="box">
+        <h2>Joueurs</h2>
+        <p class="note">Crédite quand un pote t'a versé des wikibidous en jeu, débite quand tu le rembourses.</p>
+        <table class="stack"><thead><tr><th>Joueur</th><th>Solde</th><th>Montant</th></tr></thead><tbody id="plist"></tbody></table>
+      </div>
+      <div class="box">
+        <h2>Réglages</h2>
+        <div class="row">
+          <div><label for="sPrice">Prix du booster</label><input id="sPrice" type="number" min="1"></div>
+          <div><label for="sChance">Chance d'avoir une carte (%)</label><input id="sChance" type="number" min="1" max="100"></div>
+        </div>
+        <p class="note">Rareté dans un booster gagnant : commune 40, peu commune 25, rare 18, super rare 12, légendaire 5 (poids relatifs).</p>
+        <button class="btn pri" id="sSave">Enregistrer</button>
+      </div>
+      <div class="box">
+        <h2>Importer des cartes</h2>
+        <label for="imp">Une carte par ligne : nom ; rareté ; valeur</label>
+        <textarea id="imp" rows="6" placeholder="Gare de Châtelet – Les Halles ; rare ; 300&#10;Loutre d'Europe ; peu commune ; 80"></textarea>
+        <p class="note">Raretés acceptées : commune, peu commune, rare, super rare, légendaire.</p>
+        <button class="btn pri" id="impGo">Importer</button>
+      </div>
+    </div>
+  </section>
+</main>
+</div>
+<div id="toast" role="status"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
+<script src="config.js"></script>
+<script>
+{
+const SUPABASE_URL = 'https://chbsysmrjuyvjqtkthca.supabase.co';
+const SUPABASE_KEY = window.WIKIPARIS_KEY; // défini dans config.js (clé publishable, jamais la clé secret)
+
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const R=[{k:'commune',l:'Commune'},{k:'peu-commune',l:'Peu commune'},{k:'rare',l:'Rare'},{k:'super-rare',l:'Super rare'},{k:'legendaire',l:'Légendaire'}];
+const RL=Object.fromEntries(R.map(r=>[r.k,r]));
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim().replace(/\s+/g,'-');
+const rkey=s=>{const n=norm(s);return RL[n]?n:(n.startsWith('leg')?'legendaire':n.startsWith('super')?'super-rare':n.startsWith('peu')?'peu-commune':n.startsWith('rare')?'rare':'commune')};
+const rc=k=>'var(--c-'+(RL[k]?k:'commune')+')';
+const fmt=n=>Number(n||0).toLocaleString('fr-FR');
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3500)};
+const errMsg=e=>e?.message||'Erreur inconnue';
+
+const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
+let uid=null,cards=[],profiles={},plays=[],cfg={booster_price:100,booster_chance:35},busy=false,view='booster',channel=null;
+const me=()=>profiles[uid]||{};
+const admin=()=>!!me().is_admin;
+const nm=id=>id===uid?'Toi':(profiles[id]?.pseudo||'Un pote');
+const dispo=()=>cards.filter(c=>c.status==='dispo');
+
+function show(v){if(v==='admin'&&!admin())v='booster';view=v;for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v)}
+$('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)}});
+
+// ---------- Connexion ----------
+const back=location.origin+location.pathname;
+$('#lDiscord').addEventListener('click',async()=>{const{error}=await sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:back}});if(error)toast(errMsg(error))});
+$('#lMail').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.auth.signInWithOtp({email:$('#mail').value.trim(),options:{emailRedirectTo:back}});toast(error?errMsg(error):'Lien envoyé, regarde tes mails.')});
+$('#logout').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
+
+// ---------- Données ----------
+async function load(){
+  const [c,p,pl,cf]=await Promise.all([
+    sb.from('cards').select('*').order('value',{ascending:false}),
+    sb.from('profiles').select('id,pseudo,balance,is_admin'),
+    sb.from('plays').select('*').order('created_at',{ascending:false}).limit(300),
+    sb.from('config').select('*').eq('id',1).maybeSingle()]);
+  const err=c.error||p.error||pl.error||cf.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
+  cards=c.data;profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;
+  $('#navAdmin').hidden=!admin();render();
+}
+let lt=null;const reload=()=>{clearTimeout(lt);lt=setTimeout(load,300)};
+function live(){
+  channel=sb.channel('wikiparis');
+  for(const t of ['cards','profiles','plays','config'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},reload);
+  channel.subscribe();
+  setInterval(load,30000); // filet de sécurité si le temps réel coupe
+}
+
+// ---------- Affichage ----------
+function face(el,c){
+  if(!c){el.style.setProperty('--rc','#8a919c');el.innerHTML='<div class="rb">Raté</div><div class="nm">Rien cette fois</div><div class="vl">Retente ta chance</div>';return}
+  el.style.setProperty('--rc',rc(c.rarity));
+  el.innerHTML='<div class="rb">'+esc(RL[c.rarity]?.l||'Commune')+'</div><div class="nm">'+esc(c.name)+'</div><div class="vl">Valeur '+fmt(c.value)+' wikibidous</div>';
+}
+async function reveal(n,c){const k=$('#c'+n);k.classList.remove('flip');await new Promise(r=>setTimeout(r,250));face($('#f'+n),c);k.classList.add('flip')}
+
+function render(){
+  $('#bal').textContent=fmt(me().balance);
+  const d=dispo();
+  $('#bInfo').textContent=fmt(cfg.booster_price)+" wikibidous le booster · "+Number(cfg.booster_chance)+" % de chance d'obtenir une carte · "+d.length+' carte'+(d.length>1?'s':'')+' en jeu';
+  $('#bGo').disabled=busy||!d.length||(me().balance||0)<cfg.booster_price;
+  const sel=$('#pCard'),cur=sel.value;
+  sel.innerHTML=d.length?d.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' — '+esc(RL[c.rarity]?.l)+' — '+fmt(c.value)+'</option>').join(''):'<option value="">Aucune carte en jeu</option>';
+  if(d.some(c=>String(c.id)===cur))sel.value=cur;
+  odds();
+  const won=cards.length-d.length;
+  $('#colInfo').textContent=cards.length?cards.length+' cartes, '+won+' déjà gagnée'+(won>1?'s':'')+'.':"Aucune carte importée pour l'instant.";
+  $('#colGrid').innerHTML=cards.map(c=>'<div class="mini '+(c.status==='gagnee'?'won':'')+'" style="--rc:'+rc(c.rarity)+'"><span class="tag">'+esc(RL[c.rarity]?.l)+'</span><b>'+esc(c.name)+'</b><small>'+fmt(c.value)+' wikibidous</small><small>'+(c.status==='gagnee'?'Gagnée par '+esc(nm(c.winner)):'En jeu')+'</small>'+(admin()?'<button class="btn" data-del="'+esc(c.id)+'">Retirer</button>':'')+'</div>').join('');
+  $('#hist').innerHTML=plays.length?plays.slice(0,80).map(p=>'<tr><td>'+esc(nm(p.user_id))+'</td><td>'+(p.mode==='pari'?'Pari ciblé':'Booster')+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+(p.won?'<b>'+esc(p.card_name)+'</b>':(p.mode==='pari'?'Perdu ('+esc(p.card_name)+')':'Booster vide'))+'</td><td>'+(p.won?(p.delivered?'Livrée':'En attente'):'')+'</td></tr>').join(''):"<tr><td colspan='5' class='note'>Personne n'a encore joué.</td></tr>";
+  const ps=Object.values(profiles).sort((a,b)=>b.balance-a.balance);
+  $('#rank').innerHTML=ps.map(p=>'<tr><td>'+esc(p.id===uid?p.pseudo+' (toi)':p.pseudo)+'</td><td class="n">'+fmt(p.balance)+'</td></tr>').join('');
+  if(document.activeElement!==$('#ps'))$('#ps').value=me().pseudo||'';
+  if(admin()){
+    const todo=plays.filter(p=>p.won&&!p.delivered);
+    $('#todo').innerHTML=todo.length?todo.map(p=>'<tr><td>'+esc(nm(p.user_id))+'</td><td>'+esc(p.card_name)+'</td><td><button class="btn" data-dlv="'+esc(p.id)+'">Livrée</button></td></tr>').join(''):'<tr><td colspan="3" class="note">Rien à livrer.</td></tr>';
+    $('#plist').innerHTML=ps.map(p=>'<tr><td>'+esc(p.pseudo)+'</td><td class="n">'+fmt(p.balance)+'</td><td><div class="row"><input type="number" min="1" data-amt="'+esc(p.id)+'" aria-label="Montant"><button class="btn" data-cr="'+esc(p.id)+'" data-s="1">+</button><button class="btn" data-cr="'+esc(p.id)+'" data-s="-1">−</button></div></td></tr>').join('');
+    if(document.activeElement!==$('#sPrice'))$('#sPrice').value=cfg.booster_price;
+    if(document.activeElement!==$('#sChance'))$('#sChance').value=Number(cfg.booster_chance);
+  }
+}
+function odds(){
+  const c=cards.find(x=>String(x.id)===$('#pCard').value),s=Math.floor(Number($('#pStake').value)||0);
+  if(!c){$('#pOdds').textContent='';$('#pGo').disabled=true;return}
+  const st=Math.min(s,c.value);
+  $('#pOdds').textContent=st>0?(st/c.value*100).toFixed(1).replace('.',',')+' % de chance':'';
+  $('#pGo').disabled=busy||st<1||st>(me().balance||0);
+}
+$('#pCard').addEventListener('change',odds);$('#pStake').addEventListener('input',odds);
+
+// ---------- Jeux (le serveur décide) ----------
+$('#bGo').addEventListener('click',async()=>{
+  if(busy)return;busy=true;render();$('#bRes').textContent='';
+  const{data,error}=await sb.rpc('open_booster');
+  busy=false;
+  if(error){toast(errMsg(error));render();return}
+  await reveal(1,data.won?data:null);
+  $('#bRes').textContent=data.won?(RL[data.rarity]?.l)+" ! L'admin te doit « "+data.name+' ».':'Raté, booster vide.';
+  load();
+});
+$('#pGo').addEventListener('click',async()=>{
+  const id=Number($('#pCard').value),st=Math.floor(Number($('#pStake').value)||0);
+  if(busy||!id||st<1)return;busy=true;render();$('#pRes').textContent='';
+  const{data,error}=await sb.rpc('place_bet',{p_card:id,p_stake:st});
+  busy=false;
+  if(error){toast(errMsg(error));render();return}
+  await reveal(2,data.won?data:null);
+  $('#pRes').textContent=data.won?'Gagné ! « '+data.name+' » est à toi.':'Perdu ('+fmt(data.stake)+' misés).';
+  load();
+});
+
+// ---------- Compte ----------
+$('#psForm').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.rpc('set_pseudo',{p:$('#ps').value});toast(error?errMsg(error):'Pseudo enregistré');$('#ps').blur();load()});
+
+// ---------- Admin ----------
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button');if(!t||!admin())return;
+  let r=null;
+  if(t.dataset.del)r=await sb.from('cards').delete().eq('id',t.dataset.del);
+  if(t.dataset.dlv)r=await sb.from('plays').update({delivered:true}).eq('id',t.dataset.dlv);
+  if(t.dataset.cr){const id=t.dataset.cr,inp=document.querySelector('[data-amt="'+CSS.escape(id)+'"]'),a=Math.floor(Number(inp?.value)||0);
+    if(a<1)return toast('Indique un montant');
+    r=await sb.rpc('admin_credit',{p_user:id,p_amount:a*Number(t.dataset.s)});if(!r.error)toast('Solde mis à jour')}
+  if(r){if(r.error)toast(errMsg(r.error));load()}
+});
+$('#sSave').addEventListener('click',async()=>{
+  const p=Math.max(1,Math.floor(Number($('#sPrice').value)||0)),c=Math.min(100,Math.max(1,Number($('#sChance').value)||0));
+  const{error}=await sb.from('config').update({booster_price:p,booster_chance:c}).eq('id',1);
+  toast(error?errMsg(error):'Réglages enregistrés');load();
+});
+$('#impGo').addEventListener('click',async()=>{
+  const rows=$('#imp').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const[name,r,v]=l.split(/[;\t]/).map(x=>(x||'').trim());
+    return name?{name:name.slice(0,120),rarity:rkey(r),value:Math.max(1,Math.floor(Number(String(v).replace(/\s/g,''))||1))}:null}).filter(Boolean);
+  if(!rows.length)return toast('Rien à importer');
+  const{error}=await sb.from('cards').insert(rows);
+  if(error)return toast(errMsg(error));
+  $('#imp').value='';toast(rows.length+' carte'+(rows.length>1?'s':'')+' importée'+(rows.length>1?'s':''));load();
+});
+
+// ---------- Démarrage ----------
+async function start(session){
+  if(!session){$('#login').hidden=false;$('#app').hidden=true;$('#balBox').hidden=true;return}
+  if(uid===session.user.id)return;
+  uid=session.user.id;
+  $('#login').hidden=true;$('#app').hidden=false;$('#balBox').hidden=false;
+  await load();
+  const h=location.hash.slice(1);show(['booster','pari','collection','historique','compte','admin'].includes(h)?h:'booster');
+  if(!channel)live();
+}
+sb.auth.getSession().then(({data})=>start(data.session));
+sb.auth.onAuthStateChange((_e,session)=>{if(session)start(session)});
+}
+</script>
+</body>
+</html>
