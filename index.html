@@ -3,51 +3,79 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Wikiparis</title>
+<title>Wiki Casino</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,opsz,wght@0,6..96,600;0,6..96,700;1,6..96,700&family=Jost:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfbf9,#121418);--panel:light-dark(#fff,#1b1e24);--ink:light-dark(#16181d,#eceef2);--mut:light-dark(#5d6470,#9aa1ad);--line:light-dark(#dfe1e6,#2c3039);--link:light-dark(#3366cc,#7fa6ff);--felt:light-dark(#1f3b73,#162a52)}
+:root{color-scheme:dark;--room:#0b1f18;--felt:#12503a;--felt-deep:#0c3a2a;--panel:#0f2a20;--wood:#3a2414;--brass:#c9a24a;--brass-hi:#e8c872;--ivory:#f2e8d0;--ink:#f2e8d0;--mut:#a9b9a6;--line:rgba(201,162,74,.26);--red:#c41e3a;--link:#e8c872;--serif:"Bodoni Moda",Didot,"Bodoni 72",Georgia,serif}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
-h1,h2{font-family:"Crimson Pro",Georgia,serif;line-height:1.05;margin:0;text-wrap:balance}
-h1{font-size:clamp(30px,4vw,44px)}h2{font-size:26px;margin-bottom:12px}
-.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:18px max(5vw,16px);border-bottom:1px solid var(--line);background:var(--panel)}
-.bal{display:flex;gap:10px;align-items:baseline;white-space:nowrap}.bal b{font-size:28px;font-family:"Crimson Pro",serif}.bal span{color:var(--mut);font-size:14px}
+body{margin:0;min-height:100vh;background:radial-gradient(ellipse 120% 70% at 50% -10%,#1c5a42 0%,var(--room) 62%) fixed,var(--room);color:var(--ink);font:16px/1.55 Jost,"Avenir Next",system-ui,sans-serif;overflow-x:clip}
+a{color:var(--brass-hi)}
+h1,h2,h3{font-family:var(--serif);font-weight:700;line-height:1.08;margin:0;text-wrap:balance;letter-spacing:.005em}
+h1{font-size:clamp(30px,4.2vw,46px);font-style:italic;color:var(--brass-hi)}
+h2{font-size:28px;margin-bottom:12px}
+h3{font-size:18px;margin:16px 0 6px;color:var(--brass-hi)}
+.top{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;padding:16px max(5vw,16px);background:rgba(6,18,13,.85);border-bottom:1px solid var(--brass)}
+.bal{display:flex;gap:12px;align-items:center;white-space:nowrap}
+.bal b{font:700 30px/1 var(--serif);color:var(--ivory);font-variant-numeric:lining-nums tabular-nums}.bal span{color:var(--mut);font-size:14px}
+.chip{display:inline-block;width:28px;height:28px;border-radius:50%;background:var(--red);border:4px dashed var(--ivory);box-shadow:0 0 0 2px var(--red),inset 0 0 0 4px var(--red),inset 0 0 0 6px rgba(242,232,208,.7)}
 nav{display:flex;flex-wrap:wrap;gap:6px;padding:12px max(5vw,16px);border-bottom:1px solid var(--line)}
-nav button{background:none;border:1px solid transparent;color:var(--mut);font:inherit;font-weight:500;padding:9px 14px;border-radius:999px;cursor:pointer;min-height:44px}
-nav button[aria-current=true]{color:var(--ink);border-color:var(--line);background:var(--panel)}
+nav button{background:none;border:1px solid transparent;color:var(--mut);font:inherit;font-weight:500;padding:9px 16px;border-radius:999px;cursor:pointer;min-height:44px}
+nav button:hover{color:var(--ivory)}
+nav button[aria-current=true]{color:var(--brass-hi);border-color:var(--brass);background:rgba(201,162,74,.1)}
 .band{padding:clamp(22px,3.5vw,48px) max(5vw,16px);max-width:1240px;margin:0 auto}
-.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;background:var(--felt);color:#fff;border-radius:18px;padding:clamp(20px,4vw,44px)}
-.stage p{color:#c9d6f2;margin:8px 0 18px}
-@media(max-width:700px){.stage{grid-template-columns:1fr}}
+.stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;color:var(--ivory);border-radius:28px;padding:clamp(24px,4vw,48px);margin:10px;
+  background:radial-gradient(ellipse at 35% 30%,#1b6a4c 0%,var(--felt) 45%,var(--felt-deep) 100%);
+  box-shadow:0 0 0 2px var(--brass),0 0 0 10px var(--wood),0 0 0 12px #2a190d,0 24px 60px rgba(0,0,0,.55),inset 0 0 80px rgba(0,0,0,.35)}
+.stage h2{font-size:clamp(30px,3.4vw,40px);color:var(--ivory)}
+.stage p{color:#cfe0cf;margin:8px 0 18px}
+@media(max-width:700px){.stage{grid-template-columns:1fr;border-radius:20px}}
 .slot{display:grid;place-items:center;min-height:300px}
-.wheel{position:relative;width:min(300px,80vw);aspect-ratio:1}.wheel svg{width:100%;height:100%;transition:transform 4s cubic-bezier(.12,.8,.18,1)}
-.pin{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:24px solid #fff;filter:drop-shadow(0 2px 3px #0008)}
+.wheel{position:relative;width:min(320px,78vw);aspect-ratio:1;filter:drop-shadow(0 14px 22px rgba(0,0,0,.5))}
+.wheel svg{width:100%;height:100%;transition:transform 4s cubic-bezier(.12,.8,.18,1)}
+.pin{position:absolute;top:-6px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-top:28px solid var(--brass-hi);filter:drop-shadow(0 3px 3px rgba(0,0,0,.6))}
 .ctrl{display:flex;flex-direction:column;gap:12px}
-.big{font:600 17px "IBM Plex Sans",sans-serif;background:#fff;color:#16181d;border:0;border-radius:12px;padding:14px 22px;min-height:52px;cursor:pointer}
-.big:disabled{opacity:.5;cursor:not-allowed}
-.btn{font:inherit;font-weight:500;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer}
-.btn.pri{background:var(--link);border-color:var(--link);color:#fff}
-.btn:focus-visible,.big:focus-visible,nav button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--link);outline-offset:2px}
-input,select{font:16px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
-.stage input{background:#fff;color:#16181d;border:0}
-label{font-size:14px;display:block;margin-bottom:4px}
-.res{font:700 22px "Crimson Pro",serif;min-height:30px}
-table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--mut);font-weight:500;font-size:13px}
+.big{font:600 18px Jost,sans-serif;background:linear-gradient(180deg,var(--brass-hi),#b8892f);color:#1b1206;border:0;border-radius:999px;padding:14px 26px;min-height:54px;cursor:pointer;box-shadow:0 2px 0 #7a5a1c,0 8px 18px rgba(0,0,0,.35)}
+.big:hover:not(:disabled){filter:brightness(1.06)}
+.big:active:not(:disabled){transform:translateY(1px);box-shadow:0 1px 0 #7a5a1c,0 4px 10px rgba(0,0,0,.35)}
+.big:disabled{opacity:.45;cursor:not-allowed}
+.btn{font:inherit;font-weight:500;background:transparent;color:var(--ivory);border:1px solid var(--brass);border-radius:999px;padding:9px 16px;min-height:44px;cursor:pointer}
+.btn:hover{background:rgba(201,162,74,.12)}
+.btn.pri{background:linear-gradient(180deg,var(--brass-hi),#b8892f);border-color:#b8892f;color:#1b1206;font-weight:600}
+.btn:focus-visible,.big:focus-visible,nav button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid var(--brass-hi);outline-offset:2px}
+input,select{font:16px Jost,sans-serif;color:var(--ivory);background:#0a2219;border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--felt);margin:0}
+.stage input{background:var(--ivory);color:#1b1206;border:0;font-weight:600;font-size:18px}
+label{font-size:14px;display:block;margin-bottom:4px;color:var(--mut)}
+.stage label{color:#cfe0cf}
+.res{font:700 26px var(--serif);min-height:34px;color:var(--brass-hi)}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--brass);font-weight:500;font-size:13px}
 td.n{text-align:right;white-space:nowrap}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}@media(max-width:800px){.cols{grid-template-columns:1fr}}
-.box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 120px}
 .note{color:var(--mut);font-size:14px}
-h3{font-size:17px;margin:16px 0 6px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:8px}
-.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi b{display:block;font:700 26px "Crimson Pro",Georgia,serif;font-variant-numeric:tabular-nums}.kpi span{color:var(--mut);font-size:13px}
-.kpi.main{border-color:var(--link)}
-.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
-.login{max-width:420px;margin:8vh auto;display:flex;flex-direction:column;gap:14px;padding:0 16px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi b{display:block;font:700 26px var(--serif);font-variant-numeric:lining-nums tabular-nums}.kpi span{color:var(--mut);font-size:13px}
+.kpi.main{border-color:var(--brass);background:rgba(201,162,74,.08)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle;box-shadow:0 0 0 1px var(--brass)}
+.login{max-width:440px;margin:7vh auto;display:flex;flex-direction:column;gap:14px;padding:28px;background:var(--panel);border:1px solid var(--brass);border-radius:20px;box-shadow:0 0 0 8px var(--wood),0 24px 60px rgba(0,0,0,.5)}
+@media(max-width:520px){.login{margin:24px 14px}}
+#pendingMsg{border-color:var(--red);background:rgba(196,30,58,.12)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--brass-hi);color:#1b1206;padding:12px 20px;border-radius:999px;font-weight:600;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw;box-shadow:0 10px 30px rgba(0,0,0,.45)}
 #toast.on{opacity:1}
+dialog.placard{background:var(--ivory);color:#1f1a10;border:0;border-radius:18px;padding:clamp(22px,4vw,34px);width:min(540px,92vw);max-height:90vh;overflow:auto;box-shadow:0 0 0 2px var(--brass),0 0 0 9px var(--wood),0 30px 90px rgba(0,0,0,.65)}
+dialog.placard::backdrop{background:rgba(3,12,8,.78)}
+dialog.placard h2{color:var(--felt-deep);font-size:clamp(28px,4vw,36px);margin-bottom:6px}
+dialog.placard p{margin:0 0 12px}
+.steps{list-style:none;counter-reset:st;margin:0 0 16px;padding:0;display:grid;gap:12px}
+.steps li{counter-increment:st;display:grid;grid-template-columns:34px 1fr;gap:12px;align-items:start}
+.steps li::before{content:counter(st);display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:var(--red);color:var(--ivory);font:700 16px var(--serif);border:3px dashed var(--ivory);box-shadow:0 0 0 2px var(--red)}
+.wait{background:var(--felt);color:var(--ivory);border-radius:12px;padding:14px 16px;margin:0 0 14px;box-shadow:inset 0 0 0 1px var(--brass)}
+.wait b{color:var(--brass-hi);font-size:18px;display:block;margin-bottom:2px}
+.placard .small{font-size:14px;color:#5b5444}
+.placard .foot{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-top:6px}
+.placard .foot label{display:flex;gap:8px;align-items:center;margin:0;color:#3d3628;font-size:14px;cursor:pointer}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:reduce){.wheel svg{transition:none}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
@@ -56,8 +84,8 @@ h3{font-size:17px;margin:16px 0 6px}
 </head>
 <body>
 <header class="top">
-  <h1>Wikiparis</h1>
-  <div class="bal" id="balBox" hidden><b id="bal">—</b><span>wikibidous sur ton compte</span></div>
+  <h1>Wiki Casino</h1>
+  <div class="bal" id="balBox" hidden><i class="chip" aria-hidden="true"></i><b id="bal">—</b><span>wikibidous</span><button class="btn" id="depOpen" type="button">Déposer</button></div>
 </header>
 
 <!-- Écran de connexion -->
@@ -85,7 +113,7 @@ h3{font-size:17px;margin:16px 0 6px}
   <p class="band" id="pendingBox" hidden style="padding-bottom:0"><span class="box" style="display:block" id="pendingMsg"></span></p>
   <section class="band" data-p="roue" hidden>
     <div class="stage">
-      <div class="slot"><div class="wheel"><svg id="wheel" viewBox="-104 -104 208 208" role="img" aria-label="Roue de la fortune"></svg><div class="pin"></div></div></div>
+      <div class="slot"><div class="wheel"><svg id="wheel" viewBox="-104 -104 208 208" role="img" aria-label="Roue du casino"></svg><div class="pin"></div></div></div>
       <div class="ctrl">
         <h2>La roue</h2>
         <p id="rInfo"></p>
@@ -110,7 +138,7 @@ h3{font-size:17px;margin:16px 0 6px}
         <p class="note">Changer ce pseudo remet ton compte en vérification pendant quelques minutes.</p>
         <h2 style="margin-top:22px">Déposer</h2>
         <p class="note" id="depInfo"></p>
-        <button class="btn" id="logout" style="margin-top:8px">Se déconnecter</button>
+        <div class="row" style="max-width:440px;margin-top:8px"><button class="btn pri" id="depOpen2" type="button">Voir comment déposer</button><button class="btn" id="logout">Se déconnecter</button></div>
       </div>
       <div class="box">
         <h2>Retirer</h2>
@@ -131,7 +159,7 @@ h3{font-size:17px;margin:16px 0 6px}
         <div class="row" style="max-width:420px"><button class="btn pri" id="apToggle">Mettre en pause</button><button class="btn" id="apNow">Lancer un cycle maintenant</button></div>
         <ul class="note" id="apLog" style="margin:12px 0 0;padding-left:18px"></ul>
       </div>
-      <p class="note wpx-off">Pour que les inscriptions (vérification du pseudo), dépôts et retraits se fassent tout seuls : 1) installe l'extension <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo">Tampermonkey</a> ; 2) dans chrome://extensions, ouvre ses Détails et active « Autoriser les scripts utilisateur » ; 3) ouvre <a href="wikiparis.user.js">le script Wikiparis</a> et clique sur Installer ; 4) recharge cette page et laisse-la ouverte.</p>
+      <p class="note wpx-off">Pour que les inscriptions (vérification du pseudo), dépôts et retraits se fassent tout seuls : 1) installe l'extension <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo">Tampermonkey</a> ; 2) dans chrome://extensions, ouvre ses Détails et active « Autoriser les scripts utilisateur » ; 3) ouvre <a href="wikiparis.user.js">le script du casino</a> et clique sur Installer ; 4) recharge cette page et laisse-la ouverte.</p>
     </div>
     <div class="box" style="margin-bottom:28px">
       <h2>Bénéfices</h2>
@@ -173,6 +201,19 @@ h3{font-size:17px;margin:16px 0 6px}
   </section>
 </main>
 </div>
+<dialog class="placard" id="depModal" aria-labelledby="depTitle">
+  <h2 id="depTitle">Renflouer ton compte</h2>
+  <p>Les wikibidous arrivent sur Wiki Casino par un échange WikiMasters avec <b class="depAdm">l'admin</b>.</p>
+  <ol class="steps">
+    <li><span>Sur WikiMasters, ajoute <b class="depAdm">l'admin</b> en ami, ou accepte sa demande.</span></li>
+    <li><span>Propose-lui un échange avec <b>seulement des wikibidous</b> : aucune carte, et rien à demander en retour.</span></li>
+    <li><span>Envoie-le depuis ton compte WikiMasters <b id="depMe">enregistré ici</b> : c'est ce pseudo qui permet de te créditer.</span></li>
+    <li><span>L'échange est accepté et ton solde crédité tout seul.</span></li>
+  </ol>
+  <div class="wait"><b>Jusqu'à 2 minutes d'attente</b>Le casino traite les échanges toutes les 2 minutes : entre l'envoi et le crédit, compte jusqu'à 2 minutes. Pareil pour les retraits. N'envoie pas un 2e échange en attendant.</div>
+  <p class="small">Pour retirer : onglet Compte, puis « Demander le retrait ». Tu reçois un échange WikiMasters à accepter. Si rien ne bouge après quelques minutes, l'admin n'est pas en ligne : ton échange reste en attente et sera traité à son retour.</p>
+  <div class="foot"><label><input type="checkbox" id="depHide"> Ne plus afficher à l'arrivée</label><button class="big" id="depOk" type="button" autofocus>C'est compris</button></div>
+</dialog>
 <div id="toast" role="status"></div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.49.4/dist/umd/supabase.js"></script>
@@ -195,6 +236,18 @@ const me=()=>profiles[uid]||{};
 const admin=()=>!!me().is_admin;
 const nm=id=>id===uid?'Toi':(profiles[id]?.pseudo||'Un pote');
 const wmName=p=>((p&&(p.wm_username||p.pseudo))||'').trim();
+const depModal=$('#depModal');
+function openDep(){
+  const adm=Object.values(profiles).find(p=>p.is_admin);
+  for(const el of document.querySelectorAll('.depAdm'))el.textContent=adm?wmName(adm):"l'admin";
+  $('#depMe').textContent=wmName(me())||'enregistré ici';
+  try{$('#depHide').checked=localStorage.getItem('wc-hide-dep')==='1'}catch(e){}
+  if(depModal.open)return;if(depModal.showModal)depModal.showModal();else depModal.setAttribute('open','');depModal.scrollTop=0;
+}
+function closeDep(){try{localStorage.setItem('wc-hide-dep',$('#depHide').checked?'1':'0')}catch(e){}if(depModal.close)depModal.close();else depModal.removeAttribute('open')}
+$('#depOk').addEventListener('click',closeDep);
+$('#depOpen').addEventListener('click',openDep);
+$('#depOpen2').addEventListener('click',openDep);
 
 function show(v){if(v==='admin'&&!admin())v='roue';for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v)}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)}});
@@ -264,14 +317,19 @@ function live(){
 }
 
 // ---------- La Roue ----------
-const SEG=[{m:0,p:49,c:'#3b4252'},{m:2,p:9,c:'#2f6fd6'},{m:0.5,p:20,c:'#6b7280'},{m:10,p:0.9,c:'#8a3fd1'},{m:1.5,p:18,c:'#2f9e5b'},{m:25,p:0.3,c:'#d69a12'},{m:5,p:2.8,c:'#d6336c'}];
+const SEG=[{m:0,p:49,c:'#17191c'},{m:2,p:9,c:'#0f7a4a'},{m:0.5,p:20,c:'#8c1426'},{m:10,p:0.9,c:'#6a2c91'},{m:1.5,p:18,c:'#c41e3a'},{m:25,p:0.3,c:'#d4a72c'},{m:5,p:2.8,c:'#1d4e89'}];
 const xm=m=>'x'+String(m).replace('.',',');
 function pol(deg,r){const t=(deg-90)*Math.PI/180;return (Math.cos(t)*r).toFixed(2)+' '+(Math.sin(t)*r).toFixed(2)}
 let wAngle=0;const wStart={};
-{let a=0;const parts=[];for(const s of SEG){const a0=a,a1=a+s.p/100*360;wStart[s.m]=[a0,a1];a=a1;
-  parts.push('<path d="M0 0 L'+pol(a0,100)+' A100 100 0 '+((a1-a0)>180?1:0)+' 1 '+pol(a1,100)+' Z" fill="'+s.c+'" stroke="#fff" stroke-width="1"/>');
-  if(s.p>=2.5){const mid=(a0+a1)/2,t=pol(mid,68);parts.push('<text x="'+t.split(' ')[0]+'" y="'+t.split(' ')[1]+'" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate('+mid+' '+t+')">'+xm(s.m)+'</text>')}}
- $('#wheel').innerHTML=parts.join('')+'<circle r="14" fill="#fff"/>';
+{let a=0;const parts=[],studs=[];for(const s of SEG){const a0=a,a1=a+s.p/100*360;wStart[s.m]=[a0,a1];a=a1;
+  parts.push('<path d="M0 0 L'+pol(a0,100)+' A100 100 0 '+((a1-a0)>180?1:0)+' 1 '+pol(a1,100)+' Z" fill="'+s.c+'" stroke="#c9a24a" stroke-width=".8"/>');
+  const st=pol(a0,94);studs.push('<circle cx="'+st.split(' ')[0]+'" cy="'+st.split(' ')[1]+'" r="2.2" fill="#e8c872" stroke="#7a5a1c" stroke-width=".6"/>');
+  if(s.p>=2.5){const mid=(a0+a1)/2,t=pol(mid,66);parts.push('<text x="'+t.split(' ')[0]+'" y="'+t.split(' ')[1]+'" fill="#f2e8d0" font-family="Bodoni Moda,Georgia,serif" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate('+mid+' '+t+')">'+xm(s.m)+'</text>')}}
+ $('#wheel').setAttribute('viewBox','-112 -112 224 224');
+ $('#wheel').innerHTML='<defs><radialGradient id="hub" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#f5dc8f"/><stop offset=".55" stop-color="#c9a24a"/><stop offset="1" stop-color="#6e5017"/></radialGradient></defs>'
+   +'<circle r="106" fill="none" stroke="#3a2414" stroke-width="10"/><circle r="110.5" fill="none" stroke="#c9a24a" stroke-width="2"/>'
+   +parts.join('')+'<circle r="100.5" fill="none" stroke="#c9a24a" stroke-width="2.5"/>'+studs.join('')
+   +'<circle r="34" fill="none" stroke="#c9a24a" stroke-width="1.2" opacity=".7"/><circle r="17" fill="url(#hub)" stroke="#7a5a1c" stroke-width="1"/><circle r="5" fill="#3a2414"/>';
  $('#rOdds').innerHTML=SEG.slice().sort((a,b)=>a.m-b.m).map(s=>'<tr><td><span class="dot" style="background:'+s.c+'"></span>'+xm(s.m)+'</td><td class="n">'+String(s.p).replace('.',',')+' %</td><td>'+(s.m===0?'perdu':s.m<1?'récupère la moitié':'gain '+xm(s.m))+'</td></tr>').join('');
  const rtp=SEG.reduce((a,s)=>a+s.m*s.p,0);$('#rtpInfo').textContent='Retour moyen pour les joueurs : '+String(Math.round(rtp*10)/10).replace('.',',')+' % : tu gardes en moyenne '+String(Math.round((100-rtp)*10)/10).replace('.',',')+' % des mises. Chances visibles seulement ici.';}
 $('#rGo').addEventListener('click',async()=>{
@@ -302,7 +360,7 @@ function render(){
   if(document.activeElement!==$('#ps'))$('#ps').value=me().pseudo||'';
   if(document.activeElement!==$('#wmName'))$('#wmName').value=me().wm_username||'';
   const adm=ps.find(p=>p.is_admin);
-  $('#depInfo').textContent='Sur WikiMasters, ajoute '+(adm?wmName(adm):"l'admin")+' en ami puis envoie-lui un échange contenant seulement des wikibidous : ton solde est crédité automatiquement en quelques minutes.';
+  $('#depInfo').textContent='Sur WikiMasters, ajoute '+(adm?wmName(adm):"l'admin")+' en ami puis envoie-lui un échange contenant seulement des wikibidous : ton solde est crédité automatiquement (jusqu\'à 2 minutes d\'attente).';
   const WS={pending:'En cours',sent:'Envoyé',cancelled:'Annulé'};
   $('#wdList').innerHTML=myWd.length?myWd.map(w=>'<tr><td>'+new Date(w.created_at).toLocaleDateString('fr-FR')+'</td><td class="n">'+fmt(w.amount)+'</td><td>'+esc(WS[w.status]||w.status)+(w.note?' · '+esc(w.note):'')+(w.status==='pending'?' <button class="btn" data-wdc="'+esc(w.id)+'" type="button">Annuler</button>':'')+'</td></tr>').join(''):'<tr><td colspan="3" class="note">Aucun retrait.</td></tr>';
   if(admin()){
@@ -440,6 +498,8 @@ async function start(session){
   $('#login').hidden=true;$('#app').hidden=false;$('#balBox').hidden=false;
   await load();
   const h=location.hash.slice(1);show(['roue','historique','compte','admin'].includes(h)?h:'roue');
+  let hideDep=false;try{hideDep=localStorage.getItem('wc-hide-dep')==='1'}catch(e){}
+  if(!admin()&&!hideDep)openDep();
   if(!channel)live();
   apMaybeStart();
 }
