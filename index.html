@@ -136,7 +136,8 @@ td.n{text-align:right;white-space:nowrap}
     <div class="cols">
       <div class="box">
         <h2>À livrer dans WikiMasters</h2>
-        <p class="note">Livraison automatique : sur wiki-masters.com, clique sur le favori « Synchro Wikiparis » puis « Livrer les gains ». Un échange est créé pour chaque gagnant (il doit être dans tes amis et avoir renseigné son pseudo WikiMasters).</p>
+        <div class="wpx-on" hidden><button class="btn pri" id="dlvGo">Créer les échanges WikiMasters</button><p class="note" id="dlvMsg">Un échange par gagnant, avec toutes ses cartes. Il doit être dans tes amis WikiMasters et avoir renseigné son pseudo dans Compte.</p></div>
+        <p class="note wpx-off">Pour créer les échanges en un clic, installe l'extension (voir Synchro WikiMasters).</p>
         <table class="stack"><thead><tr><th>Gagnant</th><th>Carte</th><th></th></tr></thead><tbody id="todo"></tbody></table>
       </div>
       <div class="box">
@@ -157,8 +158,8 @@ td.n{text-align:right;white-space:nowrap}
       </div>
       <div class="box">
         <h2>Synchro WikiMasters</h2>
-        <p class="note">Glisse ce bouton dans ta barre de favoris, puis clique dessus quand tu es sur wiki-masters.com : tes cartes non favorites sont ajoutées, celles que tu n'as plus sont retirées, et les prix du marché se mettent à jour.</p>
-        <p><a class="btn pri" id="bmk" href="#">Synchro Wikiparis</a></p>
+        <div class="wpx-on" hidden><button class="btn pri" id="syncGo">Synchroniser maintenant</button><p class="note" id="syncMsg">Ajoute tes nouvelles cartes non favorites, retire celles que tu n'as plus, puis met à jour les prix du marché (environ 30 par minute, garde la page ouverte ; tu peux arrêter quand tu veux).</p></div>
+        <div class="wpx-off"><p class="note">Pour synchroniser et livrer depuis cette page : 1) installe l'extension <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo">Tampermonkey</a> ; 2) dans chrome://extensions, ouvre ses Détails et active « Autoriser les scripts utilisateur » ; 3) ouvre <a href="wikiparis.user.js">le script Wikiparis</a> et clique sur Installer ; 4) recharge cette page.</p></div>
         <p class="note" id="syncInfo"></p>
       </div>
       <div class="box">
@@ -300,8 +301,81 @@ $('#psForm').addEventListener('submit',async e=>{e.preventDefault();const{error}
 $('#wmForm').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.rpc('set_wm_username',{p:$('#wmName').value});toast(error?errMsg(error):'Pseudo WikiMasters enregistré');$('#wmName').blur();load()});
 
 // ---------- Admin ----------
-$('#bmk').href="javascript:(function(){var s=document.createElement('script');s.src='"+SITE+"sync.js?v='+Date.now();document.body.appendChild(s);})();";
-$('#bmk').addEventListener('click',e=>{e.preventDefault();toast('Glisse ce bouton dans ta barre de favoris, puis utilise-le sur wiki-masters.com.')});
+// ---------- Pont WikiMasters (extension Tampermonkey + script Wikiparis) ----------
+let wpx=false,wpxSeq=0;const wpxWait={};
+function renderWpx(){for(const el of document.querySelectorAll('.wpx-on'))el.hidden=!wpx;for(const el of document.querySelectorAll('.wpx-off'))el.hidden=wpx}
+window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||typeof e.data!=='object')return;const d=e.data;
+  if(d.type==='wpx-ready'){wpx=true;renderWpx()}
+  if(d.type==='wpx-res'&&wpxWait[d.id]){const f=wpxWait[d.id];delete wpxWait[d.id];f(d)}});
+renderWpx();window.postMessage({type:'wpx-ping'},location.origin);
+function wm(method,path,body){return new Promise((res,rej)=>{const id=++wpxSeq;const t=setTimeout(()=>{delete wpxWait[id];rej(new Error("Pas de réponse de l'extension"))},40000);wpxWait[id]=d=>{clearTimeout(t);res(d)};window.postMessage({type:'wpx-req',id,method,path,body},location.origin)})}
+async function wmJSON(path){const d=await wm('GET',path);if(d.status===429){const e=new Error('limite');e.rate=true;throw e}
+  if(d.status!==200||!/json/.test(d.ct||''))throw new Error(d.status===0?(d.text||'Erreur réseau'):'Connecte-toi à WikiMasters dans Chrome (ou fais la vérification anti-robot sur le site), puis réessaie.');return JSON.parse(d.text)}
+function priceFrom(ph,code){const by=(ph&&ph.by_rarity)||{};let e=by[code];if(!e){let n=-1;for(const k in by){const c=(by[k].weekly||[]).reduce((a,w)=>a+(w.count||0),0);if(c>n){n=c;e=by[k]}}}const w=(e&&e.weekly)||[];for(let i=w.length-1;i>=0;i--)if(w[i]&&w[i].count>0&&w[i].avg>0)return Math.round(w[i].avg);return null}
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function deliverAll(){
+  const say=t=>{$('#dlvMsg').textContent=t};$('#dlvGo').disabled=true;
+  try{
+    const{data:list,error}=await sb.rpc('admin_deliveries');if(error)throw error;
+    if(!list.length){say('Rien à livrer ✓');return}
+    say(list.length+' carte(s) à livrer… lecture de tes amis WikiMasters');
+    const mine=await wmJSON('/api/my-collection?sort=added&page=0&stats=0');const myId=mine.collection&&mine.collection[0]&&mine.collection[0].user_id;
+    if(!myId)throw new Error('Identifiant WikiMasters introuvable.');
+    const fr=await wmJSON('/api/friends');const friends={};
+    for(const f of fr.friendships||[]){if(f.status&&f.status!=='accepted')continue;const o=f.requester_id===myId?f.addressee:f.requester;if(o&&o.username)friends[o.username.toLowerCase()]=o.id}
+    const groups={},problems=[];
+    for(const x of list){const u=(x.wm_username||'').trim();
+      if(!u){problems.push(x.winner+' : pseudo WikiMasters non renseigné');continue}
+      const rid=friends[u.toLowerCase()];if(!rid){problems.push(x.winner+' : « '+u+" » n'est pas dans tes amis WikiMasters");continue}
+      const g=groups[rid]||(groups[rid]={name:u,items:[],plays:[],seen:{}});const uc=String(x.wm_id||'').split(':')[0];
+      if(!uc||g.seen[uc]){problems.push(x.winner+' : « '+x.card_name+' » à livrer à la main');continue}
+      g.seen[uc]=1;g.items.push({user_card_id:uc,card_id:x.wm_card_id,offered_by:myId});g.plays.push(x.play_id)}
+    let made=0,sent=0;
+    for(const rid in groups){const g=groups[rid];say("Création de l'échange pour "+g.name+'…');
+      const r=await wm('POST','/api/trades',{recipient_id:rid,items:g.items,initiator_wikibidous:0,recipient_wikibidous:0});
+      if(r.status>=200&&r.status<300){made++;sent+=g.items.length;for(const id of g.plays)await sb.from('plays').update({delivered:true}).eq('id',id)}
+      else{let m='';try{const j=JSON.parse(r.text);m=j.error||j.message||''}catch(e){}problems.push(g.name+' : échange refusé par WikiMasters ('+(m||r.status)+')')}
+      await sleep(800)}
+    say((made?made+' échange(s) créé(s), '+sent+' carte(s) envoyée(s) ✓':'Aucun échange créé.')+(problems.length?' À régler : '+problems.join(' · '):''));
+    load();
+  }catch(err){say('⚠ '+errMsg(err))}finally{$('#dlvGo').disabled=false}
+}
+let syncing=false,syncStop=false;
+async function syncNow(){
+  if(syncing){syncStop=true;$('#syncMsg').textContent='Arrêt demandé…';return}
+  syncing=true;syncStop=false;$('#syncGo').textContent='Arrêter';const say=t=>{$('#syncMsg').textContent=t};
+  const RAR={C:'commune',PC:'peu-commune',R:'rare',SR:'super-rare',UR:'ultra-rare',L:'legendaire'},CODE={'commune':'C','peu-commune':'PC','rare':'R','super-rare':'SR','ultra-rare':'UR','legendaire':'L'};
+  try{
+    let expected=0;try{expected=(await wmJSON('/api/my-collection/stats?sort=rarity')).totalUnique||0}catch(e){}
+    const cards=[];let page=0,total=0,pending=null;
+    while(true){if(syncStop)throw new Error('Synchro arrêtée.');
+      say('Lecture de ta collection… page '+(page+1)+(expected?' / '+Math.ceil(expected/100):''));
+      const d=await wmJSON('/api/my-collection?sort=added&page='+page+'&stats=0');
+      if(!pending)pending=new Set(d.pendingTradeCardIds||[]);
+      const rows=d.collection||[];if(!rows.length)break;
+      for(const u of rows){total++;if(u.starred)continue;if(pending.has(u.id)||pending.has(u.card_id))continue;const c=u.card||{};const n=Math.max(1,Math.min(50,Number(u.count)||1));
+        for(let i=0;i<n;i++)cards.push({wm_id:u.id+':'+i,wm_card_id:u.card_id||c.id,name:c.wikipedia_title||'Sans titre',rarity:RAR[c.rarity]||'commune',image_url:c.hide_image?null:(c.image_url||null)})}
+      page++;if(page>3000)break;await sleep(250)}
+    if(!total)throw new Error('Collection vide ou illisible.');
+    const run=crypto.randomUUID();let added=0;
+    for(let i=0;i<cards.length;i+=1000){say('Enregistrement des cartes… '+fmt(Math.min(i+1000,cards.length))+' / '+fmt(cards.length));const{data,error}=await sb.rpc('admin_sync_chunk',{p_run:run,p_cards:cards.slice(i,i+1000)});if(error)throw error;added+=data.added}
+    const fin=await sb.rpc('admin_sync_finish',{p_run:run,p_seen:cards.length});if(fin.error)throw fin.error;
+    const nd=await sb.rpc('wp_need_prices',{p_limit:3000});if(nd.error)throw nd.error;const need=nd.data||[];
+    let done=0,priced=0,batch=[],waits=0,stopped='';
+    const flush=async()=>{if(batch.length){const b=batch;batch=[];await sb.rpc('admin_set_prices',{p:b})}};
+    for(let k=0;k<need.length;k++){if(syncStop){stopped='arrêtés';break}
+      const it=need[k];let v=null;
+      try{const ph=await wmJSON('/api/marketplace/cards/'+encodeURIComponent(it.id)+'/price-history');v=priceFrom(ph,CODE[it.r]);waits=0}
+      catch(err){if(err.rate&&waits<5){waits++;await flush();say("WikiMasters limite le rythme : pause d'une minute… ("+done+' / '+need.length+' prix)');await sleep(65000);k--;continue}stopped='interrompus : '+err.message;break}
+      batch.push({wm_card_id:it.id,value:v});done++;if(v)priced++;if(batch.length>=20)await flush();
+      if(done%5===0)say('+'+fmt(added)+' cartes ajoutées, '+fmt(fin.data.removed)+' retirées · prix du marché '+done+' / '+need.length+' (garde la page ouverte)');
+      await sleep(2100)}
+    await flush();await sb.rpc('admin_refresh_defaults');
+    say('Synchro terminée ✓ +'+fmt(added)+' ajoutées, '+fmt(fin.data.removed)+' retirées, '+priced+' prix du marché mis à jour'+(stopped?' (prix '+stopped+')':'')+'.');
+  }catch(err){say('⚠ '+errMsg(err))}
+  syncing=false;$('#syncGo').textContent='Synchroniser maintenant';load();
+}
+$('#dlvGo').addEventListener('click',deliverAll);$('#syncGo').addEventListener('click',syncNow);
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t||!admin())return;
   let r=null;
