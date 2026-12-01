@@ -55,6 +55,13 @@ td.n{text-align:right;white-space:nowrap}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 120px}
 .note{color:var(--mut);font-size:14px}
+.histHead{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:14px}.histHead h2{margin:0}
+.seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--brass);border-radius:999px}
+.seg button{font:inherit;font-weight:500;background:none;border:0;color:var(--mut);padding:8px 16px;border-radius:999px;min-height:40px;cursor:pointer}
+.seg button:hover{color:var(--ivory)}
+.seg button[aria-pressed=true]{background:linear-gradient(180deg,var(--brass-hi),#b8892f);color:#1b1206;font-weight:600}
+.seg button:focus-visible{outline:3px solid var(--brass-hi);outline-offset:2px}
+td.rk{font:700 18px var(--serif);color:var(--brass-hi);width:3em}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:8px}
 .kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi b{display:block;font:700 26px var(--serif);font-variant-numeric:lining-nums tabular-nums}.kpi span{color:var(--mut);font-size:13px}
 .kpi.main{border-color:var(--brass);background:rgba(201,162,74,.08)}
@@ -125,8 +132,10 @@ dialog.placard p{margin:0 0 12px}
   </section>
 
   <section class="band" data-p="historique" hidden>
-    <h2>Derniers tours</h2>
-    <table class="stack"><thead><tr><th>Joueur</th><th>Mise</th><th>Résultat</th><th>Gain net</th></tr></thead><tbody id="hist"></tbody></table>
+    <div class="histHead"><h2 id="histTitle">Derniers tours</h2>
+      <div class="seg" role="group" aria-label="Affichage de l'historique"><button type="button" id="hRecent" aria-pressed="true">Derniers tours</button><button type="button" id="hTop" aria-pressed="false">Plus gros gains</button></div></div>
+    <table class="stack" id="histRecent"><thead><tr><th>Joueur</th><th>Mise</th><th>Résultat</th><th>Gain net</th></tr></thead><tbody id="hist"></tbody></table>
+    <table class="stack" id="histTop" hidden><thead><tr><th>Rang</th><th>Joueur</th><th>Mise</th><th>Résultat</th><th>Gain net</th><th>Date</th></tr></thead><tbody id="top"></tbody></table>
   </section>
 
   <section class="band" data-p="compte" hidden>
@@ -240,6 +249,22 @@ let uid=null,profiles={},plays=[],cfg={wheel_on:true,wheel_max_bet:200},myWd=[],
 const me=()=>profiles[uid]||{};
 const admin=()=>!!me().is_admin;
 const nm=id=>id===uid?'Toi':(profiles[id]?.pseudo||'Un pote');
+// Historique : derniers tours ou plus gros gains (tous les temps)
+let histView='recent',topPlays=null;
+const when=d=>new Date(d).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+async function loadTop(){
+  const{data,error}=await sb.from('plays').select('user_id,cost,payout,card_name,created_at').eq('mode','roue').order('payout',{ascending:false,nullsFirst:false}).limit(60);
+  if(error){toast('Chargement impossible : '+errMsg(error));return}
+  topPlays=data.filter(p=>(p.payout||0)>p.cost).sort((a,b)=>(b.payout-b.cost)-(a.payout-a.cost)||new Date(b.created_at)-new Date(a.created_at)).slice(0,20);renderTop();
+}
+function renderTop(){
+  $('#top').innerHTML=!topPlays?"<tr><td colspan='6' class='note'>Chargement…</td></tr>":topPlays.length?topPlays.map((p,i)=>'<tr><td class="rk">'+(i+1)+'</td><td>'+esc(nm(p.user_id))+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+esc(String(p.card_name||'').replace('.',','))+'</td><td class="n">+'+fmt(p.payout-p.cost)+'</td><td>'+esc(when(p.created_at))+'</td></tr>').join(''):"<tr><td colspan='6' class='note'>Aucun gain pour l'instant.</td></tr>";
+}
+function setHist(v){histView=v;$('#hRecent').setAttribute('aria-pressed',String(v==='recent'));$('#hTop').setAttribute('aria-pressed',String(v==='top'));
+  $('#histTitle').textContent=v==='top'?'Plus gros gains':'Derniers tours';$('#histRecent').hidden=v!=='recent';$('#histTop').hidden=v!=='top';
+  if(v==='top'){renderTop();loadTop()}}
+$('#hRecent').addEventListener('click',()=>setHist('recent'));
+$('#hTop').addEventListener('click',()=>setHist('top'));
 const wmName=p=>((p&&(p.wm_username||p.pseudo))||'').trim();
 const depModal=$('#depModal');
 function openDep(){
@@ -295,6 +320,7 @@ async function load(){
   const err=p.error||pl.error||cf.error||wd.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
   profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;myWd=wd.data.filter(w=>w.user_id===uid);drawWheel();
   $('#navAdmin').hidden=!admin();render();
+  if(histView==='top')loadTop();
   if(admin())loadAdmin();
 }
 async function loadAdmin(){
