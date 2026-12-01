@@ -40,6 +40,10 @@ td.n{text-align:right;white-space:nowrap}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 120px}
 .note{color:var(--mut);font-size:14px}
+h3{font-size:17px;margin:16px 0 6px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:8px}
+.kpi{border:1px solid var(--line);border-radius:12px;padding:12px 14px}.kpi b{display:block;font:700 26px "Crimson Pro",Georgia,serif;font-variant-numeric:tabular-nums}.kpi span{color:var(--mut);font-size:13px}
+.kpi.main{border-color:var(--link)}
 .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .login{max-width:420px;margin:8vh auto;display:flex;flex-direction:column;gap:14px;padding:0 16px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
@@ -129,6 +133,15 @@ td.n{text-align:right;white-space:nowrap}
       </div>
       <p class="note wpx-off">Pour que les inscriptions (vérification du pseudo), dépôts et retraits se fassent tout seuls : 1) installe l'extension <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo">Tampermonkey</a> ; 2) dans chrome://extensions, ouvre ses Détails et active « Autoriser les scripts utilisateur » ; 3) ouvre <a href="wikiparis.user.js">le script Wikiparis</a> et clique sur Installer ; 4) recharge cette page et laisse-la ouverte.</p>
     </div>
+    <div class="box" style="margin-bottom:28px">
+      <h2>Bénéfices</h2>
+      <div class="kpis" id="kpis"><p class="note">Chargement…</p></div>
+      <p class="note">Bénéfice réel = wikibidous reçus en dépôts − wikibidous envoyés en retraits − ce que tu dois encore aux joueurs (soldes + retraits en attente). Ton propre compte n'est pas compté.</p>
+      <div class="cols">
+        <div><h3>Par jour (30 derniers jours)</h3><table class="stack"><thead><tr><th>Jour</th><th>Lancers</th><th>Misé</th><th>Payé</th><th>Bénéfice</th></tr></thead><tbody id="pDays"></tbody></table></div>
+        <div><h3>Par joueur</h3><table class="stack"><thead><tr><th>Joueur</th><th>Lancers</th><th>Misé</th><th>Bénéfice roue</th><th>Déposé</th><th>Retiré</th></tr></thead><tbody id="pPlayers"></tbody></table></div>
+      </div>
+    </div>
     <div class="cols">
       <div class="box">
         <h2>Joueurs</h2>
@@ -137,12 +150,25 @@ td.n{text-align:right;white-space:nowrap}
       </div>
       <div class="box">
         <h2>Roue</h2>
-        <div class="row"><div><label for="sWheel">État</label><select id="sWheel"><option value="1">Ouverte</option><option value="0">Fermée</option></select></div><div><label for="sWMax">Mise maximum</label><input id="sWMax" type="number" min="1" step="1"></div></div>
+        <div class="row"><div><label for="sWheel">État</label><select id="sWheel"><option value="1">Ouverte</option><option value="0">Fermée</option></select></div><div><label for="sWMax">Mise maximum</label><input id="sWMax" type="number" min="1" step="1"></div><div><label for="sBonus">Bonus de bienvenue (W)</label><input id="sBonus" type="number" min="0" step="1"></div></div>
+        <p class="note">Le bonus est crédité une seule fois, quand un nouveau compte devient actif. Mets 0 pour le couper.</p>
         <p><button class="btn pri" id="sSave">Enregistrer</button></p>
         <p class="note" id="wheelInfo"></p>
         <p class="note" id="rtpInfo"></p>
         <table><thead><tr><th>Case</th><th>Chance</th><th>Résultat</th></tr></thead><tbody id="rOdds"></tbody></table>
       </div>
+    </div>
+    <div class="box" style="margin-top:28px">
+      <h2>Alertes sur ton téléphone</h2>
+      <ol class="note" style="padding-left:18px;margin:0 0 8px"><li>Installe l'appli gratuite <b>ntfy</b> (Play Store ou App Store), sans compte.</li><li>Appuie sur + et abonne-toi au canal <b id="ntTopic">…</b> (serveur ntfy.sh par défaut).</li><li>Clique sur « Envoyer une alerte test ».</li></ol>
+      <p class="note">Garde ce nom de canal pour toi : quiconque le connaît peut lire les alertes. Les alertes partent du serveur, même quand cette page est fermée.</p>
+      <div class="row">
+        <div><label for="aOn">Alertes</label><select id="aOn"><option value="1">Activées</option><option value="0">Coupées</option></select></div>
+        <div><label for="aSign">Inscriptions</label><select id="aSign"><option value="1">Oui</option><option value="0">Non</option></select></div>
+        <div><label for="aWin">Gros gains</label><select id="aWin"><option value="1">Oui</option><option value="0">Non</option></select></div>
+        <div><label for="aMult">Gros gain à partir de</label><select id="aMult"><option value="5">x5</option><option value="10">x10</option><option value="25">x25</option></select></div>
+      </div>
+      <div class="row" style="max-width:460px;margin-top:12px"><button class="btn pri" id="aSave">Enregistrer</button><button class="btn" id="aTest">Envoyer une alerte test</button></div>
     </div>
   </section>
 </main>
@@ -164,7 +190,7 @@ const errMsg=e=>e?.message||'Erreur inconnue';
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let uid=null,profiles={},plays=[],cfg={wheel_on:true,wheel_max_bet:200},myWd=[],busy=false,channel=null,freezeBal=null;
+let uid=null,profiles={},plays=[],cfg={wheel_on:true,wheel_max_bet:200},myWd=[],busy=false,channel=null,freezeBal=null,alertCfg=null,stats=null;
 const me=()=>profiles[uid]||{};
 const admin=()=>!!me().is_admin;
 const nm=id=>id===uid?'Toi':(profiles[id]?.pseudo||'Un pote');
@@ -206,11 +232,27 @@ async function load(){
   const [p,pl,cf,wd]=await Promise.all([
     sb.from('profiles').select('id,pseudo,balance,is_admin,wm_username,status,status_note'),
     sb.from('plays').select('user_id,cost,payout,card_name,created_at').eq('mode','roue').order('created_at',{ascending:false}).limit(300),
-    sb.from('config').select('wheel_on,wheel_max_bet').eq('id',1).maybeSingle(),
+    sb.from('config').select('wheel_on,wheel_max_bet,welcome_bonus').eq('id',1).maybeSingle(),
     sb.from('withdrawals').select('*').order('created_at',{ascending:false}).limit(50)]);
   const err=p.error||pl.error||cf.error||wd.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
   profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;myWd=wd.data.filter(w=>w.user_id===uid);
   $('#navAdmin').hidden=!admin();render();
+  if(admin())loadAdmin();
+}
+async function loadAdmin(){
+  const[a,st]=await Promise.all([sb.from('admin_settings').select('*').eq('id',1).maybeSingle(),sb.rpc('admin_profit_stats',{p_days:30})]);
+  if(!a.error)alertCfg=a.data;if(!st.error)stats=st.data;renderAdmin();
+}
+const sg=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
+function renderAdmin(){
+  if(stats){const t=stats.totals,real=t.deposits-t.withdrawals-t.pending_wd-t.balances;
+    const k=[['main',sg(real)+' W','Bénéfice réel'],['',sg(t.stakes-t.payouts)+' W','Bénéfice de la roue ('+fmt(t.spins)+' lancers)'],['',fmt(t.deposits)+' W','Reçu en dépôts'],['',fmt(t.withdrawals)+' W','Envoyé en retraits'],['',fmt(t.balances+t.pending_wd)+' W','Dû aux joueurs'],['',fmt(t.bonuses)+' W','Bonus offerts']];
+    $('#kpis').innerHTML=k.map(x=>'<div class="kpi '+x[0]+'"><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></div>').join('');
+    $('#pDays').innerHTML=stats.days.length?stats.days.map(d=>'<tr><td>'+esc(new Date(d.day+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}))+'</td><td class="n">'+fmt(d.spins)+'</td><td class="n">'+fmt(d.stakes)+'</td><td class="n">'+fmt(d.payouts)+'</td><td class="n">'+sg(d.profit)+'</td></tr>').join(''):'<tr><td colspan="5" class="note">Aucun lancer sur la période.</td></tr>';
+    $('#pPlayers').innerHTML=stats.players.length?stats.players.map(p=>'<tr><td>'+esc(p.name)+'</td><td class="n">'+fmt(p.spins)+'</td><td class="n">'+fmt(p.stakes)+'</td><td class="n">'+sg(p.profit)+'</td><td class="n">'+fmt(p.deposits)+'</td><td class="n">'+fmt(p.withdrawals)+'</td></tr>').join(''):'<tr><td colspan="6" class="note">Aucun joueur.</td></tr>'}
+  if(alertCfg){$('#ntTopic').textContent=alertCfg.ntfy_topic;
+    const set=(id,v)=>{if(document.activeElement!==$(id))$(id).value=v};
+    set('#aOn',alertCfg.alerts_on?'1':'0');set('#aSign',alertCfg.alert_signups?'1':'0');set('#aWin',alertCfg.alert_bigwins?'1':'0');set('#aMult',String(Number(alertCfg.bigwin_mult)))}
 }
 let lt=null;const reload=()=>{clearTimeout(lt);lt=setTimeout(load,500)};
 function live(){
@@ -267,6 +309,7 @@ function render(){
     $('#plist').innerHTML=ps.map(p=>'<tr><td>'+esc(p.pseudo)+'</td><td>'+esc(p.wm_username||p.pseudo)+'</td><td>'+(p.status==='pending'?'En attente <button class="btn" data-st="active" data-u="'+esc(p.id)+'">Valider</button>':p.status==='refused'?'Refusé <button class="btn" data-st="active" data-u="'+esc(p.id)+'">Valider</button>':'Vérifié'+(p.is_admin?'':' <button class="btn" data-st="refused" data-u="'+esc(p.id)+'">Bloquer</button>'))+'</td><td class="n">'+fmt(p.balance)+'</td><td><div class="row"><input type="number" min="1" data-amt="'+esc(p.id)+'" aria-label="Montant"><button class="btn" data-cr="'+esc(p.id)+'" data-s="1">+</button><button class="btn" data-cr="'+esc(p.id)+'" data-s="-1">−</button></div></td></tr>').join('');
     if(document.activeElement!==$('#sWheel'))$('#sWheel').value=cfg.wheel_on===false?'0':'1';
     if(document.activeElement!==$('#sWMax'))$('#sWMax').value=cfg.wheel_max_bet||200;
+    if(document.activeElement!==$('#sBonus'))$('#sBonus').value=cfg.welcome_bonus??0;
     const gain=plays.reduce((a,p)=>a+p.cost-(p.payout||0),0);
     $('#wheelInfo').textContent=plays.length?plays.length+' derniers tours : '+(gain>=0?'tu gagnes ':'tu perds ')+fmt(Math.abs(gain))+' W.':"Personne n'a encore joué.";
   }
@@ -287,8 +330,16 @@ document.addEventListener('click',async e=>{
   const r=await sb.rpc('admin_credit',{p_user:id,p_amount:a*Number(t.dataset.s)});toast(r.error?errMsg(r.error):'Solde mis à jour');load();
 });
 $('#sSave').addEventListener('click',async()=>{
-  const{error}=await sb.from('config').update({wheel_on:$('#sWheel').value==='1',wheel_max_bet:Math.max(1,Math.floor(Number($('#sWMax').value)||200))}).eq('id',1);
+  const{error}=await sb.from('config').update({wheel_on:$('#sWheel').value==='1',wheel_max_bet:Math.max(1,Math.floor(Number($('#sWMax').value)||200)),welcome_bonus:Math.min(100000,Math.max(0,Math.floor(Number($('#sBonus').value)||0)))}).eq('id',1);
   toast(error?errMsg(error):'Réglages enregistrés');load();
+});
+$('#aSave').addEventListener('click',async()=>{
+  const{error}=await sb.from('admin_settings').update({alerts_on:$('#aOn').value==='1',alert_signups:$('#aSign').value==='1',alert_bigwins:$('#aWin').value==='1',bigwin_mult:Number($('#aMult').value)}).eq('id',1);
+  toast(error?errMsg(error):'Alertes enregistrées');loadAdmin();
+});
+$('#aTest').addEventListener('click',async()=>{
+  if($('#aOn').value!=='1')return toast("Active d'abord les alertes et enregistre");
+  const{error}=await sb.rpc('admin_test_alert');toast(error?errMsg(error):'Alerte envoyée : regarde ton téléphone');
 });
 
 // ---------- Pont WikiMasters (extension Tampermonkey + script Wikiparis) ----------
