@@ -8,9 +8,9 @@
   var WP_URL = WP + '/wikiparis/#sync';
   var RAR = { C: 'commune', PC: 'peu-commune', R: 'rare', SR: 'super-rare', UR: 'ultra-rare', L: 'legendaire' };
   var CODE = { 'commune': 'C', 'peu-commune': 'PC', 'rare': 'R', 'super-rare': 'SR', 'ultra-rare': 'UR', 'legendaire': 'L' };
-  var PRICE_LIMIT = 1500;   // prix récupérés au maximum par synchro
+  var PRICE_LIMIT = 3000;   // prix récupérés au maximum par synchro
   var PAGE_DELAY = 250;     // ms entre deux pages de collection
-  var PRICE_DELAY = 350;    // ms entre deux prix
+  var PRICE_DELAY = 2100;   // ms entre deux prix (WikiMasters limite à ~30/min)
   var sleep = function (ms) { return new Promise(function (r) { setTimeout(r, ms); }); };
 
   // ---------- Panneau ----------
@@ -22,7 +22,7 @@
   title.style.cssText = 'font-weight:700;font-size:16px;margin-bottom:6px';
   var msgEl = document.createElement('div');
   msgEl.style.cssText = 'white-space:pre-line;margin-bottom:10px';
-  msgEl.textContent = "Envoie tes cartes non favorites vers Wikiparis et met à jour les prix du marché (jusqu'à " + PRICE_LIMIT + ' prix par synchro).\nGarde cet onglet ouvert pendant la synchro.';
+  msgEl.textContent = "Envoie tes cartes non favorites vers Wikiparis et met à jour les prix du marché (jusqu'à " + PRICE_LIMIT + ' prix par synchro, environ 30 par minute).\nGarde cet onglet ouvert pendant la synchro ; tu peux l’arrêter quand tu veux, les prix déjà récupérés sont gardés.';
   var bar = document.createElement('div');
   bar.style.cssText = 'height:6px;background:#2c3039;border-radius:3px;overflow:hidden;margin-bottom:10px;display:none';
   var fill = document.createElement('div');
@@ -69,13 +69,14 @@
       return fetch(url, { credentials: 'include' }).then(function (r) {
         var ct = r.headers.get('content-type') || '';
         if (r.ok && ct.indexOf('json') !== -1) return r.json();
-        if (r.status === 429 || r.status === 403 || (r.ok && ct.indexOf('json') === -1)) {
+        if (r.status === 429) { var e429 = new Error('limite'); e429.rate = true; throw e429; }
+        if (r.status === 403 || (r.ok && ct.indexOf('json') === -1)) {
           throw new Error('WikiMasters demande une vérification ou limite les requêtes. Fais la vérification sur le site puis relance la synchro.');
         }
         throw new Error('Erreur WikiMasters (' + r.status + ')');
       }).catch(function (err) {
         attempt++;
-        if (attempt >= 3 || /vérification/.test(err.message)) throw err;
+        if (err.rate || attempt >= 3 || /vérification/.test(err.message)) throw err;
         return sleep(1500 * attempt).then(once);
       });
     }
@@ -152,17 +153,26 @@
 
     // 2. Prix du marché (progressif)
     var need = (synced.needPrices || []).slice(0, PRICE_LIMIT);
-    var done = 0, priced = 0, batch = [], stoppedBy = '';
+    var done = 0, priced = 0, batch = [], stoppedBy = '', waits = 0;
     for (var k = 0; k < need.length; k++) {
       if (cancelled) { stoppedBy = 'arrêt demandé'; break; }
       var item = need[k], value = null;
       try {
         var ph = await getJSON('/api/marketplace/cards/' + encodeURIComponent(item.id) + '/price-history');
         value = priceFrom(ph, CODE[item.r] || '');
-      } catch (err) { stoppedBy = err.message; break; }
+        waits = 0;
+      } catch (err) {
+        if (err.rate && waits < 5) {
+          waits++;
+          if (batch.length) { send({ type: 'wp-prices', prices: batch }); batch = []; }
+          msg('WikiMasters limite le rythme : pause d’une minute… (' + done + ' / ' + need.length + ' prix)');
+          await sleep(65000); k--; continue;
+        }
+        stoppedBy = err.rate ? 'WikiMasters limite trop les requêtes, réessaie plus tard.' : err.message; break;
+      }
       batch.push({ wm_card_id: item.id, value: value });
       done++; if (value) priced++;
-      if (batch.length >= 50) { send({ type: 'wp-prices', prices: batch }); batch = []; }
+      if (batch.length >= 20) { send({ type: 'wp-prices', prices: batch }); batch = []; }
       if (done % 5 === 0) { msg('Prix du marché : ' + done + ' / ' + need.length + ' (' + priced + ' avec ventes)…'); progress(55 + done / need.length * 45); }
       await sleep(PRICE_DELAY);
     }
