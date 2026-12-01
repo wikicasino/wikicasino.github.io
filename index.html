@@ -68,8 +68,6 @@ td.n{text-align:right;white-space:nowrap}
 .slotc{flex:none;width:76px;height:108px;border:2px dashed rgba(242,232,208,.28);border-radius:9px}.slotc+.slotc{margin-left:10px}
 .card.deal{animation:deal .32s ease-out both}
 @keyframes deal{from{transform:translate(30px,-26px) rotate(8deg);opacity:0}}
-.rules{margin:-6px 0 4px}.rules summary{cursor:pointer;color:var(--brass-hi);font-size:14px;width:max-content}.rules summary:focus-visible{outline:3px solid var(--brass-hi);outline-offset:2px}
-.rules ul{margin:8px 0 0;padding-left:18px;color:#cfe0cf;font-size:14px;display:grid;gap:4px}
 .bjActs{display:flex;gap:8px;flex-wrap:wrap}.bjActs .big{flex:1 1 30%;padding-inline:12px}
 .big.alt{background:transparent;color:var(--ivory);box-shadow:inset 0 0 0 2px var(--brass-hi)}
 @media(max-width:520px){.card,.slotc{width:62px;height:90px}.card .mid{font-size:30px}.card .tl{font-size:15px}.cards{min-height:94px}}
@@ -160,7 +158,6 @@ dialog.placard p{margin:0 0 12px}
       <div class="ctrl">
         <h2>Blackjack</h2>
         <p id="bjInfo"></p>
-        <details class="rules"><summary>Toutes les règles</summary><ul id="bjRules"></ul></details>
         <div id="bjBet" class="ctrl"><div><label for="bjStake">Mise (wikibidous)</label><input id="bjStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
           <button class="big" id="bjDeal">Distribuer</button></div>
         <div class="bjActs" id="bjActs" hidden><button class="big" id="bjHit">Tirer</button><button class="big alt" id="bjStand">Rester</button><button class="big alt" id="bjDouble">Doubler</button></div>
@@ -514,11 +511,6 @@ function render(){
   $('#rGo').disabled=busy||!act||cfg.wheel_on===false||(me().balance||0)<1;
   const nat=Number(cfg.bj_natural)===1.5?'3 pour 2':'6 pour 5';
   $('#bjInfo').textContent=cfg.bj_on===false?'Le blackjack est fermé pour le moment.':'Blackjack payé '+nat+'.'+(cfg.bj_push22?' Si le croupier fait 22 : égalité.':'')+' Mise maximum '+fmt(cfg.bj_max_bet||200)+' W.';
-  $('#bjRules').innerHTML=['6 jeux de 52 cartes, mélangés à chaque main.','Blackjack (As + 10 ou figure avec tes 2 premières cartes) payé '+nat+'. Si le croupier a aussi un blackjack : égalité.',
-    'Le croupier tire jusqu\'à 17'+(cfg.bj_h17?', et tire aussi sur 17 souple (As + 6).':' puis s\'arrête.'),
-    cfg.bj_push22?'Si le croupier finit à 22 pile, c\'est égalité : ta mise est rendue. À 23 ou plus, tu gagnes.':'Si le croupier dépasse 21, tu gagnes.',
-    'Doubler '+(cfg.bj_double_1011?'seulement quand tu as 10 ou 11':'sur tes 2 premières cartes')+' : ta mise est doublée et tu reçois une seule carte.',
-    'Pas de séparation des paires ni d\'assurance. En cas d\'égalité, ta mise est rendue.'].map(t=>'<li>'+esc(t)+'</li>').join('');
   $('#bjDeal').disabled=busy||!act||cfg.bj_on===false||(me().balance||0)<1;
   if(bj&&bj.status==='playing')$('#bjDouble').disabled=busy||!bj.can_double||(me().balance||0)<bj.stake;
   $('#hist').innerHTML=plays.length?plays.slice(0,100).map(p=>{const n=(p.payout||0)-p.cost;return '<tr><td>'+esc(nm(p.user_id))+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+esc(String(p.card_name||'').replace('.',','))+'</td><td class="n">'+(n>=0?'+':'')+fmt(n)+'</td></tr>'}).join(''):"<tr><td colspan='4' class='note'>Personne n'a encore joué.</td></tr>";
