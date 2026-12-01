@@ -53,7 +53,6 @@ td.n{text-align:right;white-space:nowrap}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 120px}
 .note{color:var(--mut);font-size:14px}
 .login{max-width:420px;margin:8vh auto;display:flex;flex-direction:column;gap:14px;padding:0 16px}
-.discord{background:#5865f2;border-color:#5865f2;color:#fff}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
 #toast.on{opacity:1}
 [hidden]{display:none!important}
@@ -72,9 +71,13 @@ td.n{text-align:right;white-space:nowrap}
 <section class="login" id="login" hidden>
   <h2>Connexion</h2>
   <p class="note">Connecte-toi pour jouer. Ton solde et tes cartes sont gérés par le serveur.</p>
-  <button class="btn discord" id="lDiscord">Se connecter avec Discord</button>
-  <p class="note" style="text-align:center;margin:0">ou par lien magique</p>
-  <form id="lMail" class="row"><div><label for="mail">E-mail</label><input id="mail" type="email" required autocomplete="email"></div><button class="btn pri">Recevoir le lien</button></form>
+  <form id="lForm" class="ctrl">
+    <div><label for="mail">E-mail</label><input id="mail" type="email" required autocomplete="email"></div>
+    <div><label for="pwd">Mot de passe (6 caractères minimum)</label><input id="pwd" type="password" required minlength="6" autocomplete="current-password"></div>
+    <div id="pseudoBox" hidden><label for="pseudo">Pseudo</label><input id="pseudo" maxlength="40" autocomplete="nickname"></div>
+    <button class="btn pri" id="lGo">Se connecter</button>
+  </form>
+  <button class="btn" id="lSwitch" type="button">Pas encore de compte ? Créer un compte</button>
 </section>
 
 <div id="app" hidden>
@@ -203,9 +206,13 @@ function show(v){if(v==='admin'&&!admin())v='booster';view=v;for(const s of docu
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)}});
 
 // ---------- Connexion ----------
-const back=location.origin+location.pathname;
-$('#lDiscord').addEventListener('click',async()=>{const{error}=await sb.auth.signInWithOAuth({provider:'discord',options:{redirectTo:back}});if(error)toast(errMsg(error))});
-$('#lMail').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.auth.signInWithOtp({email:$('#mail').value.trim(),options:{emailRedirectTo:back}});toast(error?errMsg(error):'Lien envoyé, regarde tes mails.')});
+let signup=false;
+$('#lSwitch').addEventListener('click',()=>{signup=!signup;$('#pseudoBox').hidden=!signup;$('#lGo').textContent=signup?'Créer mon compte':'Se connecter';$('#lSwitch').textContent=signup?'Déjà un compte ? Se connecter':'Pas encore de compte ? Créer un compte';$('#pwd').autocomplete=signup?'new-password':'current-password'});
+const frErr=m=>/invalid login/i.test(m)?'E-mail ou mot de passe incorrect.':/already registered|already exists/i.test(m)?'Ce compte existe déjà : connecte-toi.':/at least 6|password should/i.test(m)?'Mot de passe trop court (6 caractères minimum).':/rate limit/i.test(m)?'Trop de tentatives, réessaie dans quelques minutes.':m;
+$('#lForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('#mail').value.trim(),password=$('#pwd').value;
+  const r=signup?await sb.auth.signUp({email,password,options:{data:{name:$('#pseudo').value.trim()||undefined}}}):await sb.auth.signInWithPassword({email,password});
+  if(r.error)return toast(frErr(r.error.message||''));
+  if(!r.data.session)toast("Compte créé, mais la confirmation par e-mail est activée : préviens l'admin.")});
 $('#logout').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
 
 // ---------- Données ----------
