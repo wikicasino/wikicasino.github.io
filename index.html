@@ -84,7 +84,6 @@ td.n{text-align:right;white-space:nowrap}
 <div id="app" hidden>
 <nav id="nav">
   <button data-v="booster">Booster</button>
-  <button data-v="pari">Pari ciblé</button>
   <button data-v="collection">Collection</button>
   <button data-v="historique">Historique</button>
   <button data-v="compte">Compte</button>
@@ -100,22 +99,6 @@ td.n{text-align:right;white-space:nowrap}
         <p id="bInfo"></p>
         <button class="big" id="bGo">Ouvrir</button>
         <div class="res" id="bRes" aria-live="polite"></div>
-      </div>
-    </div>
-  </section>
-
-  <section class="band" data-p="pari" hidden>
-    <div class="stage">
-      <div class="slot"><div class="card3" id="c2"><div class="face back">W</div><div class="face front" id="f2"></div></div></div>
-      <div class="ctrl">
-        <h2>Vise une carte précise</h2>
-        <p>Ta chance de gagner = ta mise ÷ la valeur de la carte. Miser la valeur entière = 100 %.</p>
-        <div><label for="pSearch">Chercher une carte en jeu</label><input id="pSearch" type="search" placeholder="Nom de la carte…" autocomplete="off"></div>
-        <div class="list" id="pList"></div>
-        <div><label for="pStake">Mise (wikibidous)</label><input id="pStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
-        <div class="res" id="pOdds"></div>
-        <button class="big" id="pGo">Parier</button>
-        <div class="res" id="pRes" aria-live="polite"></div>
       </div>
     </div>
   </section>
@@ -213,12 +196,12 @@ const errMsg=e=>e?.message||'Erreur inconnue';
 const like=q=>'%'+String(q).replace(/[%_,()]/g,' ').trim()+'%';
 
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let uid=null,profiles={},plays=[],stats={by_rarity:{},dispo:0,won:0,unpriced:0},cfg={booster_price:100,booster_chance:35,rarity_odds:{}},busy=false,view='booster',channel=null,pick=null,cPage=0;
+let uid=null,profiles={},plays=[],stats={by_rarity:{},dispo:0,won:0,unpriced:0},cfg={booster_price:100,booster_chance:35,rarity_odds:{}},busy=false,view='booster',channel=null,cPage=0;
 const me=()=>profiles[uid]||{};
 const admin=()=>!!me().is_admin;
 const nm=id=>id===uid?'Toi':(profiles[id]?.pseudo||'Un pote');
 
-function show(v){if(v==='admin'&&!admin())v='booster';view=v;for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v);if(v==='collection')loadCol();if(v==='pari')search()}
+function show(v){if(v==='admin'&&!admin())v='booster';view=v;for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v);if(v==='collection')loadCol()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)}});
 
 // ---------- Connexion ----------
@@ -264,7 +247,6 @@ function render(){
   const {av,tot,o,br}=oddsShown();
   $('#bInfo').textContent=fmt(cfg.booster_price)+" wikibidous le booster · "+Number(cfg.booster_chance)+" % de chance d'obtenir une carte · "+fmt(stats.dispo)+' cartes en jeu'+(tot?' · '+av.map(r=>r.l+' '+(Number(o[r.k])/tot*100).toFixed(1).replace('.',',')+' %').join(', '):'');
   $('#bGo').disabled=busy||!stats.dispo||(me().balance||0)<cfg.booster_price;
-  odds();
   $('#colInfo').textContent=stats.dispo?fmt(stats.dispo)+' cartes en jeu, '+fmt(stats.won)+' déjà gagnée'+(stats.won>1?'s':'')+'.':"Aucune carte en jeu pour l'instant.";
   $('#hist').innerHTML=plays.length?plays.slice(0,80).map(p=>'<tr><td>'+esc(nm(p.user_id))+'</td><td>'+(p.mode==='pari'?'Pari ciblé':'Booster')+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+(p.won?'<b>'+esc(p.card_name)+'</b>':(p.mode==='pari'?'Perdu ('+esc(p.card_name)+')':'Booster vide'))+'</td><td>'+(p.won?(p.delivered?'Livrée':'En attente'):'')+'</td></tr>').join(''):"<tr><td colspan='5' class='note'>Personne n'a encore joué.</td></tr>";
   const ps=Object.values(profiles).sort((a,b)=>b.balance-a.balance);
@@ -283,25 +265,6 @@ function render(){
     $('#syncInfo').textContent=(ls?'Dernière synchro : '+new Date(ls.at).toLocaleString('fr-FR')+' · '+fmt(ls.removed)+' retirées · ':'Jamais synchronisé · ')+fmt(stats.unpriced)+' cartes encore sans prix du marché.';
   }
 }
-function odds(){
-  const c=pick,s=Math.floor(Number($('#pStake').value)||0);
-  if(!c){$('#pOdds').textContent='Choisis une carte dans la liste.';$('#pGo').disabled=true;return}
-  const st=Math.min(s,c.value);
-  $('#pOdds').textContent=esc(c.name).length?c.name+' ('+fmt(c.value)+' W) : '+(st>0?(st/c.value*100).toFixed(1).replace('.',',')+' % de chance':'mise invalide'):'';
-  $('#pGo').disabled=busy||st<1||st>(me().balance||0);
-}
-$('#pStake').addEventListener('input',odds);
-let sq=0,st2=null;
-async function search(){
-  const q=$('#pSearch').value.trim(),n=++sq;
-  let r=sb.from('cards').select('id,name,rarity,value,image_url').eq('status','dispo');
-  if(q)r=r.ilike('name',like(q));
-  const{data,error}=await r.order('value',{ascending:false}).limit(25);
-  if(n!==sq)return;if(error)return toast(errMsg(error));
-  $('#pList').innerHTML=data.length?data.map(c=>'<button type="button" data-pick=\''+esc(JSON.stringify(c))+'\' aria-pressed="'+(pick&&pick.id===c.id)+'"><b>'+esc(c.name)+'</b> · '+esc(RL[c.rarity]?.l)+' · '+fmt(c.value)+' W</button>').join(''):'<p class="note">Aucune carte trouvée.</p>';
-}
-$('#pSearch').addEventListener('input',()=>{clearTimeout(st2);st2=setTimeout(search,250)});
-$('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;pick=JSON.parse(b.dataset.pick);for(const x of $('#pList').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);odds()});
 const PER=48;let cq=0,ct=null;
 async function loadCol(){
   const n=++cq,q=$('#cSearch').value.trim(),ra=$('#cRar').value,stt=$('#cStatus').value;
@@ -327,16 +290,6 @@ $('#bGo').addEventListener('click',async()=>{
   await reveal(1,data.won?data:null);
   $('#bRes').textContent=data.won?(RL[data.rarity]?.l)+" ! L'admin te doit « "+data.name+' ».':'Raté, booster vide.';
   load();
-});
-$('#pGo').addEventListener('click',async()=>{
-  const st=Math.floor(Number($('#pStake').value)||0);
-  if(busy||!pick||st<1)return;busy=true;render();$('#pRes').textContent='';
-  const c=pick;const{data,error}=await sb.rpc('place_bet',{p_card:c.id,p_stake:st});
-  busy=false;
-  if(error){toast(errMsg(error));render();return}
-  await reveal(2,data.won?Object.assign({},data,{image_url:c.image_url}):null);
-  $('#pRes').textContent=data.won?'Gagné ! « '+data.name+' » est à toi.':'Perdu ('+fmt(data.stake)+' misés).';
-  if(data.won)pick=null;load();search();
 });
 
 // ---------- Compte ----------
@@ -411,7 +364,7 @@ async function start(session){
   uid=session.user.id;
   $('#login').hidden=true;$('#app').hidden=false;$('#balBox').hidden=false;
   await load();
-  const h=location.hash.slice(1);show(['booster','pari','collection','historique','compte','admin'].includes(h)?h:(syncMode?'admin':'booster'));
+  const h=location.hash.slice(1);show(['booster','collection','historique','compte','admin'].includes(h)?h:(syncMode?'admin':'booster'));
   if(!channel)live();
   announce();
 }
