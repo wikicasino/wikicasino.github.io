@@ -66,6 +66,7 @@ td.n{text-align:right;white-space:nowrap}
     <div id="pseudoBox" hidden><label for="pseudo">Ton pseudo WikiMasters (exact)</label><input id="pseudo" maxlength="40" autocomplete="nickname"></div>
     <button class="btn pri" id="lGo">Se connecter</button>
   </form>
+  <p class="note" id="lMsg" aria-live="polite" hidden></p>
   <button class="btn" id="lSwitch" type="button">Pas encore de compte ? Créer un compte</button>
 </section>
 
@@ -126,7 +127,7 @@ td.n{text-align:right;white-space:nowrap}
         <div class="row" style="max-width:420px"><button class="btn pri" id="apToggle">Mettre en pause</button><button class="btn" id="apNow">Lancer un cycle maintenant</button></div>
         <ul class="note" id="apLog" style="margin:12px 0 0;padding-left:18px"></ul>
       </div>
-      <p class="note wpx-off">Pour que les dépôts et retraits se fassent tout seuls : 1) installe l'extension <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo">Tampermonkey</a> ; 2) dans chrome://extensions, ouvre ses Détails et active « Autoriser les scripts utilisateur » ; 3) ouvre <a href="wikiparis.user.js">le script Wikiparis</a> et clique sur Installer ; 4) recharge cette page et laisse-la ouverte.</p>
+      <p class="note wpx-off">Pour que les inscriptions (vérification du pseudo), dépôts et retraits se fassent tout seuls : 1) installe l'extension <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo">Tampermonkey</a> ; 2) dans chrome://extensions, ouvre ses Détails et active « Autoriser les scripts utilisateur » ; 3) ouvre <a href="wikiparis.user.js">le script Wikiparis</a> et clique sur Installer ; 4) recharge cette page et laisse-la ouverte.</p>
     </div>
     <div class="cols">
       <div class="box">
@@ -174,13 +175,30 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){
 
 // ---------- Connexion ----------
 let signup=false;
-$('#lSwitch').addEventListener('click',()=>{signup=!signup;$('#pseudoBox').hidden=!signup;$('#lGo').textContent=signup?'Créer mon compte':'Se connecter';$('#lSwitch').textContent=signup?'Déjà un compte ? Se connecter':'Pas encore de compte ? Créer un compte';$('#pwd').autocomplete=signup?'new-password':'current-password'});
-const frErr=m=>/invalid login/i.test(m)?'E-mail ou mot de passe incorrect.':/already registered|already exists/i.test(m)?'Ce compte existe déjà : connecte-toi.':/at least 6|password should/i.test(m)?'Mot de passe trop court (6 caractères minimum).':/rate limit/i.test(m)?'Trop de tentatives, réessaie dans quelques minutes.':/database error saving new user/i.test(m)?'Ce pseudo WikiMasters est déjà utilisé par un autre compte.':m;
-$('#lForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('#mail').value.trim(),password=$('#pwd').value;
+$('#lSwitch').addEventListener('click',()=>{signup=!signup;$('#pseudoBox').hidden=!signup;lMsg(signup?'Ton pseudo sera vérifié sur WikiMasters avant la création du compte.':'');$('#lGo').textContent=signup?'Créer mon compte':'Se connecter';$('#lSwitch').textContent=signup?'Déjà un compte ? Se connecter':'Pas encore de compte ? Créer un compte';$('#pwd').autocomplete=signup?'new-password':'current-password'});
+const frErr=m=>/invalid login/i.test(m)?'E-mail ou mot de passe incorrect.':/already registered|already exists/i.test(m)?'Ce compte existe déjà : connecte-toi.':/at least 6|password should/i.test(m)?'Mot de passe trop court (6 caractères minimum).':/rate limit/i.test(m)?'Trop de tentatives, réessaie dans quelques minutes.':/database error saving new user/i.test(m)?'Pseudo WikiMasters déjà utilisé ou vérification expirée : réessaie.':/trop de demandes/i.test(m)?'Trop de demandes, réessaie dans une minute.':m;
+function lMsg(t){const el=$('#lMsg');el.textContent=t||'';el.hidden=!t}
+async function verifyPseudo(wmp){
+  lMsg('Vérification du pseudo « '+wmp+' » sur WikiMasters…');
+  const c=await sb.rpc('request_signup_check',{p_name:wmp});if(c.error)throw new Error(frErr(c.error.message||''));
+  let st=c.data.status;
+  for(let i=0;st==='pending'&&i<30;i++){await sleep(2000);const g=await sb.rpc('get_signup_check',{p_id:c.data.id});if(!g.error&&g.data)st=g.data.status}
+  if(st==='ok')return c.data.id;
+  throw new Error(st==='taken'?'Ce pseudo WikiMasters est déjà utilisé par un autre compte.':st==='not_found'?'Pseudo « '+wmp+' » introuvable sur WikiMasters : vérifie l\'orthographe exacte.':st==='pending'?"Vérification impossible pour le moment (l'admin n'est pas en ligne) : réessaie plus tard.":'WikiMasters ne répond pas : réessaie dans un instant.');
+}
+let lBusy=false;
+$('#lForm').addEventListener('submit',async e=>{e.preventDefault();if(lBusy)return;const email=$('#mail').value.trim(),password=$('#pwd').value;
   const wmp=$('#pseudo').value.trim();if(signup&&!wmp)return toast('Indique ton pseudo WikiMasters exact');
-  const r=signup?await sb.auth.signUp({email,password,options:{data:{wm_username:wmp,name:wmp}}}):await sb.auth.signInWithPassword({email,password});
-  if(r.error)return toast(frErr(r.error.message||''));
-  if(!r.data.session)toast("Compte créé, mais la confirmation par e-mail est activée : préviens l'admin.")});
+  lBusy=true;$('#lGo').disabled=true;
+  try{
+    let r;
+    if(signup){const check_id=await verifyPseudo(wmp);lMsg('Pseudo vérifié, création du compte…');
+      r=await sb.auth.signUp({email,password,options:{data:{wm_username:wmp,name:wmp,check_id}}})}
+    else r=await sb.auth.signInWithPassword({email,password});
+    if(r.error)throw new Error(frErr(r.error.message||''));
+    lMsg('');if(!r.data.session)toast("Compte créé, mais la confirmation par e-mail est activée : préviens l'admin.");
+  }catch(err){lMsg('');toast(errMsg(err))}
+  lBusy=false;$('#lGo').disabled=false});
 $('#logout').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
 
 // ---------- Données ----------
@@ -198,6 +216,7 @@ let lt=null;const reload=()=>{clearTimeout(lt);lt=setTimeout(load,500)};
 function live(){
   channel=sb.channel('wikiparis');
   for(const t of ['profiles','plays','config','withdrawals'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},reload);
+  if(admin())channel.on('postgres_changes',{event:'INSERT',schema:'public',table:'signup_checks'},()=>{if(apHeld)setTimeout(doChecks,300)});
   channel.subscribe();
   setInterval(load,30000);
 }
@@ -327,11 +346,27 @@ async function doWithdrawals(ctx,log){
     await sleep(800)}
 }
 
+// Inscriptions : le pseudo est vérifié AVANT la création du compte
+let ckRunning=false;
+async function doChecks(){
+  if(ckRunning||!apHeld||!wpx||!admin())return;ckRunning=true;
+  try{
+    const{data:list,error}=await sb.rpc('admin_pending_checks');if(error)throw error;
+    if(list&&list.length){const ctx=await wmContext();
+      for(const c of list){const n=c.wm_username;let st='error',fr=!!ctx.friends[n.toLowerCase()],code='';
+        if(fr)st='ok';else{const r=await wm('GET','/api/profile/'+encodeURIComponent(n)+'/collection?page=0');code=r.status;st=r.status===200?'ok':r.status===404?'not_found':'error'}
+        const{error:e2}=await sb.rpc('admin_resolve_check',{p_id:c.id,p_status:st,p_friend:fr});if(e2)throw e2;
+        apLog(st==='ok'?'Inscription : pseudo « '+n+' » vérifié'+(fr?' (déjà ami, compte actif direct)':''):st==='not_found'?'Inscription refusée : pseudo « '+n+' » introuvable':'Inscription : vérification de « '+n+' » impossible (WikiMasters '+code+')');
+        await sleep(400)}}
+  }catch(err){apLog('⚠ Inscriptions : '+errMsg(err))}
+  ckRunning=false;
+}
+
 // ---------- Pilote automatique ----------
 let apRunning=false,apHeld=false;
 const apEnabled=()=>{try{return localStorage.getItem('wp-autopilot')!=='0'}catch(e){return true}};
 function apLog(t){const el=$('#apLog');const li=document.createElement('li');li.textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+t;el.prepend(li);while(el.children.length>10)el.lastChild.remove()}
-function apRender(){const on=apEnabled();$('#apToggle').textContent=on?'Mettre en pause':'Activer';$('#apState').textContent=on?(apHeld?'Actif : vérification des nouveaux comptes, dépôts et retraits traités tout seuls toutes les 2 minutes, tant que cette page est ouverte.':'Actif dans un autre onglet.'):'En pause.'}
+function apRender(){const on=apEnabled();$('#apToggle').textContent=on?'Mettre en pause':'Activer';$('#apState').textContent=on?(apHeld?'Actif : pseudos des inscriptions vérifiés en quelques secondes, comptes en attente, dépôts et retraits traités toutes les 2 minutes, tant que cette page est ouverte.':'Actif dans un autre onglet.'):(apHeld?'En pause (les inscriptions restent vérifiées tant que cette page est ouverte).':'En pause.')}
 async function apCycle(){
   if(apRunning||!apEnabled()||!wpx||!admin())return;apRunning=true;
   try{const ctx=await wmContext();await doVerify(ctx,apLog);await doDeposits(ctx,apLog);await doWithdrawals(ctx,apLog);await load()}
@@ -340,7 +375,7 @@ async function apCycle(){
 }
 function apMaybeStart(){
   if(apHeld||!admin()||!wpx)return;apRender();
-  const go=()=>{apHeld=true;apRender();apCycle();setInterval(apCycle,120000);return new Promise(()=>{})};
+  const go=()=>{apHeld=true;apRender();doChecks();apCycle();setInterval(apCycle,120000);setInterval(doChecks,8000);return new Promise(()=>{})};
   if(navigator.locks)navigator.locks.request('wikiparis-autopilot',go);else go();
 }
 $('#apToggle').addEventListener('click',()=>{try{localStorage.setItem('wp-autopilot',apEnabled()?'0':'1')}catch(e){}apRender();if(apEnabled())apCycle()});
