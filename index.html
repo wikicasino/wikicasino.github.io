@@ -7,8 +7,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#fbfbf9,#121418);--panel:light-dark(#fff,#1b1e24);--ink:light-dark(#16181d,#eceef2);--mut:light-dark(#5d6470,#9aa1ad);--line:light-dark(#dfe1e6,#2c3039);--link:light-dark(#3366cc,#7fa6ff);--felt:light-dark(#1f3b73,#162a52);
---c-commune:#8a919c;--c-peu-commune:#2f9e5b;--c-rare:#2f6fd6;--c-super-rare:#8a3fd1;--c-ultra-rare:#d6336c;--c-legendaire:#d69a12}
+:root{color-scheme:light dark;--bg:light-dark(#fbfbf9,#121418);--panel:light-dark(#fff,#1b1e24);--ink:light-dark(#16181d,#eceef2);--mut:light-dark(#5d6470,#9aa1ad);--line:light-dark(#dfe1e6,#2c3039);--link:light-dark(#3366cc,#7fa6ff);--felt:light-dark(#1f3b73,#162a52)}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Crimson Pro",Georgia,serif;line-height:1.05;margin:0;text-wrap:balance}
@@ -22,43 +21,31 @@ nav button[aria-current=true]{color:var(--ink);border-color:var(--line);backgrou
 .stage{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:clamp(20px,4vw,48px);align-items:center;background:var(--felt);color:#fff;border-radius:18px;padding:clamp(20px,4vw,44px)}
 .stage p{color:#c9d6f2;margin:8px 0 18px}
 @media(max-width:700px){.stage{grid-template-columns:1fr}}
-.slot{perspective:900px;display:grid;place-items:center;min-height:330px}
-.card3{width:220px;height:310px;position:relative;transform-style:preserve-3d;transition:transform .7s cubic-bezier(.2,.8,.2,1)}
-.card3.flip{transform:rotateY(180deg)}
-.face{position:absolute;inset:0;border-radius:14px;backface-visibility:hidden;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 18px 40px #0006}
-.back{background:repeating-linear-gradient(135deg,#2a4f99 0 14px,#24468a 14px 28px);border:6px solid #fff;align-items:center;justify-content:center;font:700 64px "Crimson Pro",serif;color:#fff}
-.front{transform:rotateY(180deg);background:#fff;color:#16181d;border:6px solid var(--rc,#8a919c)}
-.front .rb{background:var(--rc,#8a919c);color:#fff;font-size:13px;font-weight:600;padding:6px 12px}
-.front .nm{font:700 26px/1.1 "Crimson Pro",serif;padding:18px 14px;flex:1;display:flex;align-items:center;justify-content:center;text-align:center;overflow-wrap:anywhere}
-.front .vl{border-top:1px solid #e3e5ea;padding:10px 14px;font-size:14px;color:#5d6470}
+.slot{display:grid;place-items:center;min-height:300px}
+.wheel{position:relative;width:min(300px,80vw);aspect-ratio:1}.wheel svg{width:100%;height:100%;transition:transform 4s cubic-bezier(.12,.8,.18,1)}
+.pin{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:24px solid #fff;filter:drop-shadow(0 2px 3px #0008)}
 .ctrl{display:flex;flex-direction:column;gap:12px}
 .big{font:600 17px "IBM Plex Sans",sans-serif;background:#fff;color:#16181d;border:0;border-radius:12px;padding:14px 22px;min-height:52px;cursor:pointer}
 .big:disabled{opacity:.5;cursor:not-allowed}
 .btn{font:inherit;font-weight:500;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:9px 14px;min-height:44px;cursor:pointer}
 .btn.pri{background:var(--link);border-color:var(--link);color:#fff}
-.btn:focus-visible,.big:focus-visible,nav button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--link);outline-offset:2px}
-input,select,textarea{font:16px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
-.stage input,.stage select{background:#fff;color:#16181d;border:0}
+.btn:focus-visible,.big:focus-visible,nav button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+input,select{font:16px "IBM Plex Sans",sans-serif;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:10px 12px;min-height:44px;width:100%}
+.stage input{background:#fff;color:#16181d;border:0}
 label{font-size:14px;display:block;margin-bottom:4px}
 .res{font:700 22px "Crimson Pro",serif;min-height:30px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:14px}
-.mini{background:var(--panel);border:1px solid var(--line);border-top:6px solid var(--rc);border-radius:12px;padding:12px 14px;display:flex;flex-direction:column;gap:4px}
-.mini b{font-family:"Crimson Pro",serif;font-size:20px;line-height:1.1;overflow-wrap:anywhere}
-.mini small{color:var(--mut)}.mini.won{opacity:.55}
-.tag{display:inline-block;font-size:12px;font-weight:600;color:#fff;background:var(--rc);border-radius:999px;padding:2px 9px;white-space:nowrap;width:fit-content}
 table{width:100%;border-collapse:collapse;font-size:15px}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--mut);font-weight:500;font-size:13px}
 td.n{text-align:right;white-space:nowrap}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}@media(max-width:800px){.cols{grid-template-columns:1fr}}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 120px}
 .note{color:var(--mut);font-size:14px}
-.front .im{height:120px;background:#eef0f3 center/cover no-repeat}.mini .im{height:90px;border-radius:8px;background:#eef0f3 center/cover no-repeat}.list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}.list button{text-align:left;background:#fff;color:#16181d;border:0;border-radius:8px;padding:8px 10px;min-height:40px;cursor:pointer;font:inherit}.list button[aria-pressed=true]{outline:3px solid #7fa6ff}.pager{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:16px}.odds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
-.wheel{position:relative;width:min(280px,80vw);aspect-ratio:1}.wheel svg{width:100%;height:100%;transition:transform 4s cubic-bezier(.12,.8,.18,1)}.pin{position:absolute;top:-8px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:12px solid transparent;border-right:12px solid transparent;border-top:24px solid #fff;filter:drop-shadow(0 2px 3px #0008)}.rodds{font-size:14px}.rodds th,.rodds td{color:#fff;border-color:#ffffff33;padding:5px 6px}.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
 .login{max-width:420px;margin:8vh auto;display:flex;flex-direction:column;gap:14px;padding:0 16px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
 #toast.on{opacity:1}
 [hidden]{display:none!important}
-@media(prefers-reduced-motion:reduce){.card3{transition:none}}
+@media(prefers-reduced-motion:reduce){.wheel svg{transition:none}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}}
 </style>
 <script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
@@ -72,7 +59,7 @@ td.n{text-align:right;white-space:nowrap}
 <!-- Écran de connexion -->
 <section class="login" id="login" hidden>
   <h2>Connexion</h2>
-  <p class="note">Connecte-toi pour jouer. Ton solde et tes cartes sont gérés par le serveur.</p>
+  <p class="note">Connecte-toi pour jouer. Ton solde est géré par le serveur.</p>
   <form id="lForm" class="ctrl">
     <div><label for="mail">E-mail</label><input id="mail" type="email" required autocomplete="email"></div>
     <div><label for="pwd">Mot de passe (6 caractères minimum)</label><input id="pwd" type="password" required minlength="6" autocomplete="current-password"></div>
@@ -84,27 +71,12 @@ td.n{text-align:right;white-space:nowrap}
 
 <div id="app" hidden>
 <nav id="nav">
-  <button data-v="booster">Booster</button>
   <button data-v="roue">Roue</button>
-  <button data-v="collection">Collection</button>
   <button data-v="historique">Historique</button>
   <button data-v="compte">Compte</button>
   <button data-v="admin" hidden id="navAdmin">Admin</button>
 </nav>
 <main>
-  <p class="band note" id="syncPanel" hidden></p>
-  <section class="band" data-p="booster" hidden>
-    <div class="stage">
-      <div class="slot"><div class="card3" id="c1"><div class="face back">W</div><div class="face front" id="f1"></div></div></div>
-      <div class="ctrl">
-        <h2>Ouvre un booster</h2>
-        <p id="bInfo"></p>
-        <button class="big" id="bGo">Ouvrir</button>
-        <div class="res" id="bRes" aria-live="polite"></div>
-      </div>
-    </div>
-  </section>
-
   <section class="band" data-p="roue" hidden>
     <div class="stage">
       <div class="slot"><div class="wheel"><svg id="wheel" viewBox="-104 -104 208 208" role="img" aria-label="Roue de la fortune"></svg><div class="pin"></div></div></div>
@@ -118,88 +90,55 @@ td.n{text-align:right;white-space:nowrap}
     </div>
   </section>
 
-  <section class="band" data-p="collection" hidden>
-    <h2>Collection en jeu</h2>
-    <p class="note" id="colInfo"></p>
-    <div class="row" style="margin-bottom:14px"><div><label for="cSearch">Recherche</label><input id="cSearch" type="search" placeholder="Nom de la carte…"></div><div><label for="cRar">Rareté</label><select id="cRar"><option value="">Toutes</option><option value="legendaire">Légendaire</option><option value="ultra-rare">Ultra rare</option><option value="super-rare">Super rare</option><option value="rare">Rare</option><option value="peu-commune">Peu commune</option><option value="commune">Commune</option></select></div><div><label for="cStatus">Statut</label><select id="cStatus"><option value="dispo">En jeu</option><option value="gagnee">Déjà gagnées</option></select></div></div>
-    <div class="grid" id="colGrid"></div>
-    <div class="pager"><button class="btn" id="cPrev">← Précédent</button><span id="cPage" class="note"></span><button class="btn" id="cNext">Suivant →</button></div>
-  </section>
-
   <section class="band" data-p="historique" hidden>
-    <h2>Derniers coups</h2>
-    <table class="stack"><thead><tr><th>Joueur</th><th>Jeu</th><th>Mise</th><th>Résultat</th><th>Livraison</th></tr></thead><tbody id="hist"></tbody></table>
+    <h2>Derniers tours</h2>
+    <table class="stack"><thead><tr><th>Joueur</th><th>Mise</th><th>Résultat</th><th>Gain net</th></tr></thead><tbody id="hist"></tbody></table>
   </section>
 
   <section class="band" data-p="compte" hidden>
     <div class="cols">
       <div class="box">
-        <h2>Ton pseudo</h2>
+        <h2>Ton compte</h2>
         <form id="psForm" class="row"><div><label for="ps">Pseudo affiché</label><input id="ps" maxlength="40" required></div><button class="btn pri">Enregistrer</button></form>
-        <form id="wmForm" class="row" style="margin-top:14px"><div><label for="wmName">Ton pseudo WikiMasters</label><input id="wmName" maxlength="40" placeholder="Pour recevoir tes cartes"></div><button class="btn pri">Enregistrer</button></form>
-        <p class="note">Ajoute l'admin en ami sur WikiMasters : tes cartes gagnées t'arrivent par échange. Pour recharger ton solde, verse des wikibidous à l'admin dans WikiMasters : il te crédite ensuite ici.</p>
-        <button class="btn" id="logout">Se déconnecter</button>
+        <form id="wmForm" class="row" style="margin-top:14px"><div><label for="wmName">Ton pseudo WikiMasters (si différent)</label><input id="wmName" maxlength="40"></div><button class="btn pri">Enregistrer</button></form>
+        <h2 style="margin-top:22px">Déposer</h2>
+        <p class="note" id="depInfo"></p>
+        <button class="btn" id="logout" style="margin-top:8px">Se déconnecter</button>
       </div>
       <div class="box">
-        <h2>Retirer des wikibidous</h2>
+        <h2>Retirer</h2>
         <form id="wdForm" class="row"><div><label for="wdAmt">Montant</label><input id="wdAmt" type="number" min="1" step="1" inputmode="numeric"></div><button class="btn pri">Demander le retrait</button></form>
-        <p class="note">Le montant est retiré de ton solde et t'est envoyé par échange WikiMasters (il faut être ami avec l'admin).</p>
+        <p class="note">Le montant est retiré de ton solde et t'est envoyé par échange WikiMasters.</p>
         <table><thead><tr><th>Date</th><th>Montant</th><th>Statut</th></tr></thead><tbody id="wdList"></tbody></table>
-      </div>
-      <div class="box">
-        <h2>Classement des soldes</h2>
+        <h2 style="margin-top:22px">Classement</h2>
         <table><thead><tr><th>Joueur</th><th>Solde</th></tr></thead><tbody id="rank"></tbody></table>
       </div>
     </div>
   </section>
 
   <section class="band" data-p="admin" hidden>
-    <div class="box wpx-on" hidden style="margin-bottom:28px">
+    <div class="box" style="margin-bottom:28px">
       <h2>Pilote automatique</h2>
-      <p class="note" id="apState"></p>
-      <div class="row" style="max-width:420px"><button class="btn pri" id="apToggle">Mettre en pause</button><button class="btn" id="apNow">Lancer un cycle maintenant</button></div>
-      <ul class="note" id="apLog" style="margin:12px 0 0;padding-left:18px"></ul>
+      <div class="wpx-on" hidden>
+        <p class="note" id="apState"></p>
+        <div class="row" style="max-width:420px"><button class="btn pri" id="apToggle">Mettre en pause</button><button class="btn" id="apNow">Lancer un cycle maintenant</button></div>
+        <ul class="note" id="apLog" style="margin:12px 0 0;padding-left:18px"></ul>
+      </div>
+      <p class="note wpx-off">Pour que les dépôts et retraits se fassent tout seuls : 1) installe l'extension <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo">Tampermonkey</a> ; 2) dans chrome://extensions, ouvre ses Détails et active « Autoriser les scripts utilisateur » ; 3) ouvre <a href="wikiparis.user.js">le script Wikiparis</a> et clique sur Installer ; 4) recharge cette page et laisse-la ouverte.</p>
     </div>
     <div class="cols">
       <div class="box">
-        <h2>À livrer dans WikiMasters</h2>
-        <div class="wpx-on" hidden><button class="btn pri" id="dlvGo">Créer les échanges WikiMasters</button><p class="note" id="dlvMsg">Un échange par gagnant, avec toutes ses cartes. Il doit être dans tes amis WikiMasters et avoir renseigné son pseudo dans Compte.</p></div>
-        <p class="note wpx-off">Pour créer les échanges en un clic, installe l'extension (voir Synchro WikiMasters).</p>
-        <table class="stack"><thead><tr><th>Gagnant</th><th>Carte</th><th></th></tr></thead><tbody id="todo"></tbody></table>
-      </div>
-      <div class="box">
         <h2>Joueurs</h2>
-        <p class="note">Crédite quand un pote t'a versé des wikibidous en jeu, débite quand tu le rembourses.</p>
+        <p class="note">Correction manuelle d'un solde : + pour créditer, − pour débiter.</p>
         <table class="stack"><thead><tr><th>Joueur</th><th>WikiMasters</th><th>Solde</th><th>Montant</th></tr></thead><tbody id="plist"></tbody></table>
       </div>
       <div class="box">
-        <h2>Réglages</h2>
-        <div class="row">
-          <div><label for="sPrice">Prix du booster</label><input id="sPrice" type="number" min="1"></div>
-          <div><label for="sChance">Chance d'avoir une carte (%)</label><input id="sChance" type="number" min="1" max="100"></div>
-        </div>
-        <p class="note" style="margin-bottom:4px">Cotes par rareté dans un booster gagnant (%)</p>
-        <div class="odds" id="oddsBox"></div>
-        <p class="note" id="evInfo"></p>
-        <div class="row"><div><label for="sWheel">Roue</label><select id="sWheel"><option value="1">Ouverte</option><option value="0">Fermée</option></select></div><div><label for="sWMax">Mise max de la roue</label><input id="sWMax" type="number" min="1" step="1"></div></div>
+        <h2>Roue</h2>
+        <div class="row"><div><label for="sWheel">État</label><select id="sWheel"><option value="1">Ouverte</option><option value="0">Fermée</option></select></div><div><label for="sWMax">Mise maximum</label><input id="sWMax" type="number" min="1" step="1"></div></div>
+        <p><button class="btn pri" id="sSave">Enregistrer</button></p>
         <p class="note" id="wheelInfo"></p>
         <p class="note" id="rtpInfo"></p>
         <table><thead><tr><th>Case</th><th>Chance</th><th>Résultat</th></tr></thead><tbody id="rOdds"></tbody></table>
-        <div class="row"><div><label for="sAuto">Prix du booster</label><select id="sAuto"><option value="1">Automatique (valeur moyenne + marge)</option><option value="0">Manuel</option></select></div><div><label for="sMargin">Marge (%)</label><input id="sMargin" type="number" min="0" max="200" step="1"></div></div>
-        <button class="btn pri" id="sSave">Enregistrer</button>
-      </div>
-      <div class="box">
-        <h2>Synchro WikiMasters</h2>
-        <div class="wpx-on" hidden><button class="btn pri" id="syncGo">Synchroniser maintenant</button><p class="note" id="syncMsg">Ajoute tes nouvelles cartes non favorites, retire celles que tu n'as plus, puis met à jour les prix du marché (environ 30 par minute, garde la page ouverte ; tu peux arrêter quand tu veux).</p></div>
-        <div class="wpx-off"><p class="note">Pour synchroniser et livrer depuis cette page : 1) installe l'extension <a href="https://chromewebstore.google.com/detail/tampermonkey/dhdgffkkebhmkfjojejmpbldmpobfkfo">Tampermonkey</a> ; 2) dans chrome://extensions, ouvre ses Détails et active « Autoriser les scripts utilisateur » ; 3) ouvre <a href="wikiparis.user.js">le script Wikiparis</a> et clique sur Installer ; 4) recharge cette page.</p></div>
-        <p class="note" id="syncInfo"></p>
-      </div>
-      <div class="box">
-        <h2>Importer des cartes</h2>
-        <label for="imp">Une carte par ligne : nom ; rareté ; valeur</label>
-        <textarea id="imp" rows="6" placeholder="Gare de Châtelet – Les Halles ; rare ; 300&#10;Loutre d'Europe ; peu commune ; 80"></textarea>
-        <p class="note">Raretés acceptées : commune, peu commune, rare, super rare, ultra rare, légendaire.</p>
-        <button class="btn pri" id="impGo">Importer</button>
       </div>
     </div>
   </section>
@@ -213,29 +152,22 @@ td.n{text-align:right;white-space:nowrap}
 {
 const SUPABASE_URL = 'https://chbsysmrjuyvjqtkthca.supabase.co';
 const SUPABASE_KEY = window.WIKIPARIS_KEY; // défini dans config.js (clé publishable, jamais la clé secret)
-const SITE = 'https://julesdev3001.github.io/wikiparis/';
-const WM_ORIGINS = ['https://www.wiki-masters.com','https://wiki-masters.com'];
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const R=[{k:'legendaire',l:'Légendaire'},{k:'ultra-rare',l:'Ultra rare'},{k:'super-rare',l:'Super rare'},{k:'rare',l:'Rare'},{k:'peu-commune',l:'Peu commune'},{k:'commune',l:'Commune'}];
-const RL=Object.fromEntries(R.map(r=>[r.k,r]));
-const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,'-');
-const rkey=s=>{const n=norm(s);return RL[n]?n:(n.startsWith('leg')?'legendaire':n.startsWith('ultra')?'ultra-rare':n.startsWith('super')?'super-rare':n.startsWith('peu')?'peu-commune':n.startsWith('rare')?'rare':'commune')};
-const rc=k=>'var(--c-'+(RL[k]?k:'commune')+')';
 const fmt=n=>Number(n||0).toLocaleString('fr-FR');
-const img=u=>(typeof u==='string'&&u.startsWith('https://'))?'background-image:url("'+u.replace(/["\\()]/g,'')+'")':'';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3500)};
 const errMsg=e=>e?.message||'Erreur inconnue';
-const like=q=>'%'+String(q).replace(/[%_,()]/g,' ').trim()+'%';
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let uid=null,profiles={},plays=[],stats={by_rarity:{},dispo:0,won:0,unpriced:0},cfg={booster_price:100,booster_chance:35,rarity_odds:{}},busy=false,view='booster',channel=null,cPage=0,myWd=[],freezeBal=null;
+let uid=null,profiles={},plays=[],cfg={wheel_on:true,wheel_max_bet:200},myWd=[],busy=false,channel=null,freezeBal=null;
 const me=()=>profiles[uid]||{};
 const admin=()=>!!me().is_admin;
 const nm=id=>id===uid?'Toi':(profiles[id]?.pseudo||'Un pote');
+const wmName=p=>((p&&(p.wm_username||p.pseudo))||'').trim();
 
-function show(v){if(v==='admin'&&!admin())v='booster';view=v;for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v);if(v==='collection')loadCol()}
+function show(v){if(v==='admin'&&!admin())v='roue';for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v)}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)}});
 
 // ---------- Connexion ----------
@@ -250,14 +182,13 @@ $('#logout').addEventListener('click',async()=>{await sb.auth.signOut();location
 
 // ---------- Données ----------
 async function load(){
-  const [st,p,pl,cf,wd]=await Promise.all([
-    sb.rpc('wp_stats'),
+  const [p,pl,cf,wd]=await Promise.all([
     sb.from('profiles').select('id,pseudo,balance,is_admin,wm_username'),
-    sb.from('plays').select('*').order('created_at',{ascending:false}).limit(300),
-    sb.from('config').select('*').eq('id',1).maybeSingle(),
-    sb.from('withdrawals').select('*').order('created_at',{ascending:false}).limit(20)]);
-  const err=st.error||p.error||pl.error||cf.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
-  stats=st.data||stats;profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;myWd=(wd.data||[]).filter(w=>w.user_id===uid);
+    sb.from('plays').select('user_id,cost,payout,card_name,created_at').eq('mode','roue').order('created_at',{ascending:false}).limit(300),
+    sb.from('config').select('wheel_on,wheel_max_bet').eq('id',1).maybeSingle(),
+    sb.from('withdrawals').select('*').order('created_at',{ascending:false}).limit(50)]);
+  const err=p.error||pl.error||cf.error||wd.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
+  profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;myWd=wd.data.filter(w=>w.user_id===uid);
   $('#navAdmin').hidden=!admin();render();
 }
 let lt=null;const reload=()=>{clearTimeout(lt);lt=setTimeout(load,500)};
@@ -268,77 +199,6 @@ function live(){
   setInterval(load,30000);
 }
 
-// ---------- Affichage ----------
-function face(el,c){
-  if(!c){el.style.setProperty('--rc','#8a919c');el.innerHTML='<div class="rb">Raté</div><div class="nm">Rien cette fois</div><div class="vl">Retente ta chance</div>';return}
-  el.style.setProperty('--rc',rc(c.rarity));
-  el.innerHTML='<div class="rb">'+esc(RL[c.rarity]?.l||'Commune')+'</div>'+(img(c.image_url)?'<div class="im" style=\''+img(c.image_url)+'\'></div>':'')+'<div class="nm">'+esc(c.name)+'</div><div class="vl">Valeur '+fmt(c.value)+' wikibidous</div>';
-}
-async function reveal(n,c){const k=$('#c'+n);k.classList.remove('flip');await new Promise(r=>setTimeout(r,250));face($('#f'+n),c);k.classList.add('flip')}
-function oddsShown(){const br=stats.by_rarity||{},o=cfg.rarity_odds||{};const av=R.filter(r=>br[r.k]&&Number(o[r.k])>0);const tot=av.reduce((a,r)=>a+Number(o[r.k]),0);return {av,tot,o,br}}
-
-function render(){
-  $('#bal').textContent=fmt(freezeBal??me().balance);
-  const {av,tot,o,br}=oddsShown();
-  $('#bInfo').textContent=fmt(cfg.booster_price)+" wikibidous le booster · "+Number(cfg.booster_chance)+" % de chance d'obtenir une carte · "+fmt(stats.dispo)+' cartes en jeu'+(tot?' · '+av.map(r=>r.l+' '+(Number(o[r.k])/tot*100).toFixed(1).replace('.',',')+' %').join(', '):'');
-  $('#bGo').disabled=busy||!stats.dispo||(me().balance||0)<cfg.booster_price;
-  $('#rInfo').textContent=cfg.wheel_on===false?'La roue est fermée pour le moment.':'Mise maximum '+fmt(cfg.wheel_max_bet||200)+' W.';
-  $('#rGo').disabled=busy||cfg.wheel_on===false||(me().balance||0)<1;
-  $('#colInfo').textContent=stats.dispo?fmt(stats.dispo)+' cartes en jeu, '+fmt(stats.won)+' déjà gagnée'+(stats.won>1?'s':'')+'.':"Aucune carte en jeu pour l'instant.";
-  $('#hist').innerHTML=plays.length?plays.slice(0,80).map(p=>'<tr><td>'+esc(nm(p.user_id))+'</td><td>'+(p.mode==='roue'?'Roue':p.mode==='pari'?'Pari ciblé':'Booster')+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+(p.mode==='roue'?esc(String(p.card_name||'').replace('.',','))+' → '+fmt(p.payout)+' W':p.won?'<b>'+esc(p.card_name)+'</b>':(p.mode==='pari'?'Perdu ('+esc(p.card_name)+')':'Booster vide'))+'</td><td>'+(p.won?(p.delivered?'Livrée':'En attente'):'')+'</td></tr>').join(''):"<tr><td colspan='5' class='note'>Personne n'a encore joué.</td></tr>";
-  const ps=Object.values(profiles).sort((a,b)=>b.balance-a.balance);
-  $('#rank').innerHTML=ps.map(p=>'<tr><td>'+esc(p.id===uid?p.pseudo+' (toi)':p.pseudo)+'</td><td class="n">'+fmt(p.balance)+'</td></tr>').join('');
-  if(document.activeElement!==$('#ps'))$('#ps').value=me().pseudo||'';
-  if(document.activeElement!==$('#wmName'))$('#wmName').value=me().wm_username||'';
-  const WS={pending:'En cours',sent:'Envoyé',cancelled:'Annulé'};
-  $('#wdList').innerHTML=myWd.length?myWd.map(w=>'<tr><td>'+new Date(w.created_at).toLocaleDateString('fr-FR')+'</td><td class="n">'+fmt(w.amount)+'</td><td>'+esc(WS[w.status]||w.status)+(w.note?' · '+esc(w.note):'')+(w.status==='pending'?' <button class="btn" data-wdc="'+esc(w.id)+'" type="button">Annuler</button>':'')+'</td></tr>').join(''):'<tr><td colspan="3" class="note">Aucun retrait.</td></tr>';
-  if(admin()){
-    const todo=plays.filter(p=>p.won&&!p.delivered);
-    $('#todo').innerHTML=todo.length?todo.map(p=>'<tr><td>'+esc(nm(p.user_id))+'</td><td>'+esc(p.card_name)+'</td><td><button class="btn" data-dlv="'+esc(p.id)+'">Livrée</button></td></tr>').join(''):'<tr><td colspan="3" class="note">Rien à livrer.</td></tr>';
-    $('#plist').innerHTML=ps.map(p=>'<tr><td>'+esc(p.pseudo)+'</td><td>'+(p.wm_username?esc(p.wm_username):'<span class="note">non renseigné</span>')+'</td><td class="n">'+fmt(p.balance)+'</td><td><div class="row"><input type="number" min="1" data-amt="'+esc(p.id)+'" aria-label="Montant"><button class="btn" data-cr="'+esc(p.id)+'" data-s="1">+</button><button class="btn" data-cr="'+esc(p.id)+'" data-s="-1">−</button></div></td></tr>').join('');
-    if(document.activeElement!==$('#sPrice'))$('#sPrice').value=cfg.booster_price;
-    if(document.activeElement!==$('#sChance'))$('#sChance').value=Number(cfg.booster_chance);
-    if(document.activeElement!==$('#sAuto'))$('#sAuto').value=cfg.auto_price===false?'0':'1';
-    if(document.activeElement!==$('#sMargin'))$('#sMargin').value=Number(cfg.price_margin??10);
-    $('#sPrice').disabled=cfg.auto_price!==false;
-    if(document.activeElement!==$('#sWheel'))$('#sWheel').value=cfg.wheel_on===false?'0':'1';
-    if(document.activeElement!==$('#sWMax'))$('#sWMax').value=cfg.wheel_max_bet||200;
-    const rp=plays.filter(p=>p.mode==='roue');const gain=rp.reduce((a,p)=>a+p.cost-(p.payout||0),0);
-    $('#wheelInfo').textContent=rp.length?'Roue, '+rp.length+' derniers tours : '+(gain>=0?'tu gagnes ':'tu perds ')+fmt(Math.abs(gain))+' W.':'Personne n’a encore joué à la roue.';
-    if(!$('#oddsBox').contains(document.activeElement))$('#oddsBox').innerHTML=R.map(r=>'<div><label for="od-'+r.k+'">'+r.l+'</label><input id="od-'+r.k+'" data-odd="'+r.k+'" type="number" min="0" step="0.1" value="'+esc(Number((cfg.rarity_odds||{})[r.k]||0))+'"></div>').join('');
-    const ev=tot?Number(cfg.booster_chance)/100*av.reduce((a,r)=>a+Number(o[r.k])/tot*Number(br[r.k].avg||0),0):0;
-    $('#evInfo').textContent='Valeur moyenne gagnée par booster : '+fmt(Math.round(ev))+' W (prix actuel '+fmt(cfg.booster_price)+' W'+(ev>cfg.booster_price?' : tu perds en moyenne, augmente le prix ou baisse les cotes':'')+').';
-    const ls=cfg.last_sync;
-    $('#syncInfo').textContent=(ls?'Dernière synchro : '+new Date(ls.at).toLocaleString('fr-FR')+' · '+fmt(ls.removed)+' retirées · ':'Jamais synchronisé · ')+fmt(stats.unpriced)+' cartes encore sans prix du marché.';
-  }
-}
-const PER=48;let cq=0,ct=null;
-async function loadCol(){
-  const n=++cq,q=$('#cSearch').value.trim(),ra=$('#cRar').value,stt=$('#cStatus').value;
-  let r=sb.from('cards').select('id,name,rarity,value,image_url,status,winner',{count:'exact'}).eq('status',stt);
-  if(q)r=r.ilike('name',like(q));if(ra)r=r.eq('rarity',ra);
-  const{data,error,count}=await r.order('value',{ascending:false}).order('id').range(cPage*PER,cPage*PER+PER-1);
-  if(n!==cq)return;if(error)return toast(errMsg(error));
-  const pages=Math.max(1,Math.ceil((count||0)/PER));
-  $('#cPage').textContent='Page '+(cPage+1)+' / '+pages+' · '+fmt(count)+' cartes';
-  $('#cPrev').disabled=cPage<=0;$('#cNext').disabled=cPage>=pages-1;
-  $('#colGrid').innerHTML=data.length?data.map(c=>'<div class="mini '+(c.status==='gagnee'?'won':'')+'" style="--rc:'+rc(c.rarity)+'">'+(img(c.image_url)?'<div class="im" style=\''+img(c.image_url)+'\'></div>':'')+'<span class="tag">'+esc(RL[c.rarity]?.l)+'</span><b>'+esc(c.name)+'</b><small>'+fmt(c.value)+' wikibidous</small><small>'+(c.status==='gagnee'?'Gagnée par '+esc(nm(c.winner)):'En jeu')+'</small>'+(admin()?'<button class="btn" data-del="'+esc(c.id)+'">Retirer</button>':'')+'</div>').join(''):'<p class="note">Aucune carte.</p>';
-}
-$('#cSearch').addEventListener('input',()=>{cPage=0;clearTimeout(ct);ct=setTimeout(loadCol,250)});
-$('#cRar').addEventListener('change',()=>{cPage=0;loadCol()});$('#cStatus').addEventListener('change',()=>{cPage=0;loadCol()});
-$('#cPrev').addEventListener('click',()=>{if(cPage>0){cPage--;loadCol()}});$('#cNext').addEventListener('click',()=>{cPage++;loadCol()});
-
-// ---------- Jeux (le serveur décide) ----------
-$('#bGo').addEventListener('click',async()=>{
-  if(busy)return;busy=true;freezeBal=me().balance;render();$('#bRes').textContent='';
-  const{data,error}=await sb.rpc('open_booster');
-  busy=false;
-  if(error){freezeBal=null;toast(errMsg(error));render();return}
-  await reveal(1,data.won?data:null);await new Promise(r=>setTimeout(r,700));freezeBal=null;render();
-  $('#bRes').textContent=data.won?(RL[data.rarity]?.l)+" ! L'admin te doit « "+data.name+' ».':'Raté, booster vide.';
-  load();
-});
-
 // ---------- La Roue ----------
 const SEG=[{m:0,p:49,c:'#3b4252'},{m:2,p:9,c:'#2f6fd6'},{m:0.5,p:20,c:'#6b7280'},{m:10,p:0.9,c:'#8a3fd1'},{m:1.5,p:18,c:'#2f9e5b'},{m:25,p:0.3,c:'#d69a12'},{m:5,p:2.8,c:'#d6336c'}];
 const xm=m=>'x'+String(m).replace('.',',');
@@ -346,9 +206,9 @@ function pol(deg,r){const t=(deg-90)*Math.PI/180;return (Math.cos(t)*r).toFixed(
 let wAngle=0;const wStart={};
 {let a=0;const parts=[];for(const s of SEG){const a0=a,a1=a+s.p/100*360;wStart[s.m]=[a0,a1];a=a1;
   parts.push('<path d="M0 0 L'+pol(a0,100)+' A100 100 0 '+((a1-a0)>180?1:0)+' 1 '+pol(a1,100)+' Z" fill="'+s.c+'" stroke="#fff" stroke-width="1"/>');
-  if(s.p>=3){const mid=(a0+a1)/2,t=pol(mid,68);parts.push('<text x="'+t.split(' ')[0]+'" y="'+t.split(' ')[1]+'" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate('+mid+' '+t+')">'+xm(s.m)+'</text>')}}
+  if(s.p>=2.5){const mid=(a0+a1)/2,t=pol(mid,68);parts.push('<text x="'+t.split(' ')[0]+'" y="'+t.split(' ')[1]+'" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate('+mid+' '+t+')">'+xm(s.m)+'</text>')}}
  $('#wheel').innerHTML=parts.join('')+'<circle r="14" fill="#fff"/>';
- $('#rOdds').innerHTML=SEG.slice().sort((a,b)=>a.m-b.m).map(s=>'<tr><td><span class="dot" style="background:'+s.c+'"></span>'+xm(s.m)+'</td><td class="n">'+String(s.p).replace('.',',')+' %</td><td>'+(s.m===0?'perdu':s.m<1?'tu récupères la moitié':'gain x'+String(s.m).replace('.',','))+'</td></tr>').join('');
+ $('#rOdds').innerHTML=SEG.slice().sort((a,b)=>a.m-b.m).map(s=>'<tr><td><span class="dot" style="background:'+s.c+'"></span>'+xm(s.m)+'</td><td class="n">'+String(s.p).replace('.',',')+' %</td><td>'+(s.m===0?'perdu':s.m<1?'récupère la moitié':'gain '+xm(s.m))+'</td></tr>').join('');
  const rtp=SEG.reduce((a,s)=>a+s.m*s.p,0);$('#rtpInfo').textContent='Retour moyen pour les joueurs : '+String(Math.round(rtp*10)/10).replace('.',',')+' % : tu gardes en moyenne '+String(Math.round((100-rtp)*10)/10).replace('.',',')+' % des mises. Chances visibles seulement ici.';}
 $('#rGo').addEventListener('click',async()=>{
   const st=Math.floor(Number($('#rStake').value)||0);if(busy||st<1)return;busy=true;freezeBal=me().balance;render();$('#rRes').textContent='';
@@ -357,22 +217,54 @@ $('#rGo').addEventListener('click',async()=>{
   const ws=wStart[Number(data.mult)]||[0,1];const target=ws[0]+(ws[1]-ws[0])*(0.2+Math.random()*0.6);
   wAngle+=360*5+(((360-target)-(wAngle%360))%360+360)%360;
   $('#wheel').style.transform='rotate('+wAngle+'deg)';
-  await new Promise(r=>setTimeout(r,matchMedia('(prefers-reduced-motion: reduce)').matches?100:4200));
+  await sleep(matchMedia('(prefers-reduced-motion: reduce)').matches?100:4200);
   busy=false;freezeBal=null;render();
   const d=data.payout-st;
   $('#rRes').textContent=data.payout>0?xm(data.mult)+' : tu récupères '+fmt(data.payout)+' W ('+(d>=0?'+':'')+fmt(d)+')':'x0 : perdu ('+fmt(st)+' W)';
   load();
 });
 
+// ---------- Affichage ----------
+function render(){
+  $('#bal').textContent=fmt(freezeBal??me().balance);
+  $('#rInfo').textContent=cfg.wheel_on===false?'La roue est fermée pour le moment.':'Mise maximum '+fmt(cfg.wheel_max_bet||200)+' W.';
+  $('#rGo').disabled=busy||cfg.wheel_on===false||(me().balance||0)<1;
+  $('#hist').innerHTML=plays.length?plays.slice(0,100).map(p=>{const n=(p.payout||0)-p.cost;return '<tr><td>'+esc(nm(p.user_id))+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+esc(String(p.card_name||'').replace('.',','))+'</td><td class="n">'+(n>=0?'+':'')+fmt(n)+'</td></tr>'}).join(''):"<tr><td colspan='4' class='note'>Personne n'a encore joué.</td></tr>";
+  const ps=Object.values(profiles).sort((a,b)=>b.balance-a.balance);
+  $('#rank').innerHTML=ps.map(p=>'<tr><td>'+esc(p.id===uid?p.pseudo+' (toi)':p.pseudo)+'</td><td class="n">'+fmt(p.balance)+'</td></tr>').join('');
+  if(document.activeElement!==$('#ps'))$('#ps').value=me().pseudo||'';
+  if(document.activeElement!==$('#wmName'))$('#wmName').value=me().wm_username||'';
+  const adm=ps.find(p=>p.is_admin);
+  $('#depInfo').textContent='Sur WikiMasters, ajoute '+(adm?wmName(adm):"l'admin")+' en ami puis envoie-lui un échange contenant seulement des wikibidous : ton solde est crédité automatiquement en quelques minutes.';
+  const WS={pending:'En cours',sent:'Envoyé',cancelled:'Annulé'};
+  $('#wdList').innerHTML=myWd.length?myWd.map(w=>'<tr><td>'+new Date(w.created_at).toLocaleDateString('fr-FR')+'</td><td class="n">'+fmt(w.amount)+'</td><td>'+esc(WS[w.status]||w.status)+(w.note?' · '+esc(w.note):'')+(w.status==='pending'?' <button class="btn" data-wdc="'+esc(w.id)+'" type="button">Annuler</button>':'')+'</td></tr>').join(''):'<tr><td colspan="3" class="note">Aucun retrait.</td></tr>';
+  if(admin()){
+    $('#plist').innerHTML=ps.map(p=>'<tr><td>'+esc(p.pseudo)+'</td><td>'+esc(p.wm_username||p.pseudo)+'</td><td class="n">'+fmt(p.balance)+'</td><td><div class="row"><input type="number" min="1" data-amt="'+esc(p.id)+'" aria-label="Montant"><button class="btn" data-cr="'+esc(p.id)+'" data-s="1">+</button><button class="btn" data-cr="'+esc(p.id)+'" data-s="-1">−</button></div></td></tr>').join('');
+    if(document.activeElement!==$('#sWheel'))$('#sWheel').value=cfg.wheel_on===false?'0':'1';
+    if(document.activeElement!==$('#sWMax'))$('#sWMax').value=cfg.wheel_max_bet||200;
+    const gain=plays.reduce((a,p)=>a+p.cost-(p.payout||0),0);
+    $('#wheelInfo').textContent=plays.length?plays.length+' derniers tours : '+(gain>=0?'tu gagnes ':'tu perds ')+fmt(Math.abs(gain))+' W.':"Personne n'a encore joué.";
+  }
+}
+
 // ---------- Compte ----------
 $('#psForm').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.rpc('set_pseudo',{p:$('#ps').value});toast(error?errMsg(error):'Pseudo enregistré');$('#ps').blur();load()});
-
 $('#wmForm').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.rpc('set_wm_username',{p:$('#wmName').value});toast(error?errMsg(error):'Pseudo WikiMasters enregistré');$('#wmName').blur();load()});
-
 $('#wdForm').addEventListener('submit',async e=>{e.preventDefault();const a=Math.floor(Number($('#wdAmt').value)||0);if(a<1)return toast('Indique un montant');const{error}=await sb.rpc('request_withdrawal',{p_amount:a});toast(error?errMsg(error):'Retrait demandé : il arrive par échange WikiMasters');if(!error)$('#wdAmt').value='';load()});
 $('#wdList').addEventListener('click',async e=>{const b=e.target.closest('[data-wdc]');if(!b)return;const{error}=await sb.rpc('cancel_withdrawal',{p_id:Number(b.dataset.wdc),p_note:'Annulé par le joueur'});toast(error?errMsg(error):'Retrait annulé, solde remboursé');load()});
 
 // ---------- Admin ----------
+document.addEventListener('click',async e=>{
+  const t=e.target.closest('button[data-cr]');if(!t||!admin())return;
+  const id=t.dataset.cr,inp=document.querySelector('[data-amt="'+CSS.escape(id)+'"]'),a=Math.floor(Number(inp?.value)||0);
+  if(a<1)return toast('Indique un montant');
+  const r=await sb.rpc('admin_credit',{p_user:id,p_amount:a*Number(t.dataset.s)});toast(r.error?errMsg(r.error):'Solde mis à jour');load();
+});
+$('#sSave').addEventListener('click',async()=>{
+  const{error}=await sb.from('config').update({wheel_on:$('#sWheel').value==='1',wheel_max_bet:Math.max(1,Math.floor(Number($('#sWMax').value)||200))}).eq('id',1);
+  toast(error?errMsg(error):'Réglages enregistrés');load();
+});
+
 // ---------- Pont WikiMasters (extension Tampermonkey + script Wikiparis) ----------
 let wpx=false,wpxSeq=0;const wpxWait={};
 function renderWpx(){for(const el of document.querySelectorAll('.wpx-on'))el.hidden=!wpx;for(const el of document.querySelectorAll('.wpx-off'))el.hidden=wpx}
@@ -381,13 +273,9 @@ window.addEventListener('message',e=>{if(e.origin!==location.origin||!e.data||ty
   if(d.type==='wpx-res'&&wpxWait[d.id]){const f=wpxWait[d.id];delete wpxWait[d.id];f(d)}});
 renderWpx();window.postMessage({type:'wpx-ping'},location.origin);
 function wm(method,path,body){return new Promise((res,rej)=>{const id=++wpxSeq;const t=setTimeout(()=>{delete wpxWait[id];rej(new Error("Pas de réponse de l'extension"))},40000);wpxWait[id]=d=>{clearTimeout(t);res(d)};window.postMessage({type:'wpx-req',id,method,path,body},location.origin)})}
-async function wmJSON(path){const d=await wm('GET',path);if(d.status===429){const e=new Error('limite');e.rate=true;throw e}
-  if(d.status===0&&/autoris/.test(d.text||''))throw new Error("Mets à jour le script Wikiparis dans Tampermonkey (ouvre wikiparis.user.js puis Mettre à jour).");
-  if(d.status!==200||!/json/.test(d.ct||''))throw new Error(d.status===0?(d.text||'Erreur réseau'):'Connecte-toi à WikiMasters dans Chrome (ou fais la vérification anti-robot sur le site), puis réessaie.');return JSON.parse(d.text)}
-function priceFrom(ph,code){const by=(ph&&ph.by_rarity)||{};let e=by[code];if(!e){let n=-1;for(const k in by){const c=(by[k].weekly||[]).reduce((a,w)=>a+(w.count||0),0);if(c>n){n=c;e=by[k]}}}const w=(e&&e.weekly)||[];for(let i=w.length-1;i>=0;i--)if(w[i]&&w[i].count>0&&w[i].avg>0)return Math.round(w[i].avg);return null}
-const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-const RAR={C:'commune',PC:'peu-commune',R:'rare',SR:'super-rare',UR:'ultra-rare',L:'legendaire'},CODE={'commune':'C','peu-commune':'PC','rare':'R','super-rare':'SR','ultra-rare':'UR','legendaire':'L'};
-const wmName=p=>((p&&(p.wm_username||p.pseudo))||'').trim();
+async function wmJSON(path){const d=await wm('GET',path);
+  if(d.status===0&&/autoris/.test(d.text||''))throw new Error('Mets à jour le script Wikiparis dans Tampermonkey (ouvre wikiparis.user.js puis Mettre à jour).');
+  if(d.status!==200||!/json/.test(d.ct||''))throw new Error(d.status===0?(d.text||'Erreur réseau'):'Connecte-toi à WikiMasters dans Chrome (ou fais la vérification anti-robot sur le site).');return JSON.parse(d.text)}
 async function wmContext(){
   const mine=await wmJSON('/api/my-collection?sort=added&page=0&stats=0');const myId=mine.collection&&mine.collection[0]&&mine.collection[0].user_id;
   if(!myId)throw new Error('Identifiant WikiMasters introuvable.');
@@ -395,30 +283,9 @@ async function wmContext(){
   for(const f of fr.friendships||[]){if(f.status&&f.status!=='accepted')continue;const o=f.requester_id===myId?f.addressee:f.requester;if(o&&o.username)friends[o.username.toLowerCase()]=o.id}
   return {myId,friends};
 }
-// Livraison des cartes gagnées
-async function doDeliver(say,ctx){
-  const{data:list,error}=await sb.rpc('admin_deliveries');if(error)throw error;
-  if(!list.length){say('Rien à livrer ✓');return 0}
-  ctx=ctx||await wmContext();const{myId,friends}=ctx;
-  const groups={},problems=[];
-  for(const x of list){const u=(x.wm_username||x.winner||'').trim();
-    const rid=friends[u.toLowerCase()];if(!rid){problems.push(x.winner+' : « '+u+" » introuvable dans tes amis WikiMasters (il peut renseigner son pseudo WikiMasters exact dans Compte)");continue}
-    const g=groups[rid]||(groups[rid]={name:u,items:[],plays:[],seen:{}});const uc=String(x.wm_id||'').split(':')[0];
-    if(!uc||g.seen[uc]){problems.push(x.winner+' : « '+x.card_name+' » à livrer à la main');continue}
-    g.seen[uc]=1;g.items.push({user_card_id:uc,card_id:x.wm_card_id,offered_by:myId});g.plays.push(x.play_id)}
-  let made=0,sent=0;
-  for(const rid in groups){const g=groups[rid];
-    const r=await wm('POST','/api/trades',{recipient_id:rid,items:g.items,initiator_wikibidous:0,recipient_wikibidous:0});
-    if(r.status>=200&&r.status<300){made++;sent+=g.items.length;for(const id of g.plays)await sb.from('plays').update({delivered:true}).eq('id',id)}
-    else{let m='';try{const j=JSON.parse(r.text);m=j.error||j.message||''}catch(e){}problems.push(g.name+' : échange refusé par WikiMasters ('+(m||r.status)+')')}
-    await sleep(800)}
-  say((made?made+' échange(s) de livraison créé(s), '+sent+' carte(s) envoyée(s) ✓':'Aucun échange de livraison créé.')+(problems.length?' À régler : '+problems.join(' · '):''));
-  return made;
-}
-async function deliverAll(){const say=t=>{$('#dlvMsg').textContent=t};$('#dlvGo').disabled=true;try{say('Livraison en cours…');await doDeliver(say)}catch(err){say('⚠ '+errMsg(err))}finally{$('#dlvGo').disabled=false;load()}}
 // Dépôts : échanges reçus contenant des wikibidous
 async function doDeposits(ctx,log){
-  const t=await wmJSON('/api/trades?active=1');let n=0;
+  const t=await wmJSON('/api/trades?active=1');
   const byName={};for(const p of Object.values(profiles))if(wmName(p))byName[wmName(p).toLowerCase()]=p;
   for(const tr of t.trades||[]){
     if(tr.status!=='pending'||tr.recipient_id!==ctx.myId)continue;
@@ -427,158 +294,39 @@ async function doDeposits(ctx,log){
     const p=byName[String((tr.initiator&&tr.initiator.username)||'').toLowerCase()];if(!p)continue;
     const b=await sb.rpc('admin_deposit_begin',{p_trade:tr.id,p_user:p.id,p_amount:amt});if(b.error||!b.data)continue;
     const r=await wm('PATCH','/api/trades/'+tr.id,{action:'accept'});
-    if(r.status>=200&&r.status<300){await sb.rpc('admin_deposit_confirm',{p_trade:tr.id});n++;log('Dépôt de '+fmt(amt)+' W de '+p.pseudo+' accepté et crédité')}
-    else{await sb.rpc('admin_deposit_cancel',{p_trade:tr.id});log('Dépôt de '+p.pseudo+' : WikiMasters refuse l’acceptation ('+r.status+')')}
+    if(r.status>=200&&r.status<300){await sb.rpc('admin_deposit_confirm',{p_trade:tr.id});log('Dépôt de '+fmt(amt)+' W de '+p.pseudo+' accepté et crédité')}
+    else{await sb.rpc('admin_deposit_cancel',{p_trade:tr.id});log('Dépôt de '+p.pseudo+" : WikiMasters refuse l'acceptation ("+r.status+')')}
     await sleep(800)}
-  return n;
 }
 // Retraits : on envoie les wikibidous demandés
 async function doWithdrawals(ctx,log){
   const{data:ws,error}=await sb.from('withdrawals').select('*').eq('status','pending').order('created_at');if(error)throw error;
   for(const w of ws){const p=profiles[w.user_id];const u=wmName(p);const rid=ctx.friends[u.toLowerCase()];
-    if(!rid){await sb.rpc('cancel_withdrawal',{p_id:w.id,p_note:'Pas dans les amis WikiMasters de l’admin'});log('Retrait de '+(p?p.pseudo:'?')+' annulé (pas dans tes amis)');continue}
+    if(!rid){await sb.rpc('cancel_withdrawal',{p_id:w.id,p_note:"Pas dans les amis WikiMasters de l'admin"});log('Retrait de '+(p?p.pseudo:'?')+' annulé (pas dans tes amis)');continue}
     const r=await wm('POST','/api/trades',{recipient_id:rid,items:[],initiator_wikibidous:w.amount,recipient_wikibidous:0});
     if(r.status>=200&&r.status<300){await sb.rpc('admin_withdrawal_sent',{p_id:w.id});log('Retrait de '+fmt(w.amount)+' W envoyé à '+p.pseudo)}
     else{let m='';try{const j=JSON.parse(r.text);m=j.error||j.message||''}catch(e){}await sb.rpc('cancel_withdrawal',{p_id:w.id,p_note:'Refusé par WikiMasters : '+(m||r.status)});log('Retrait de '+p.pseudo+' refusé par WikiMasters, remboursé')}
     await sleep(800)}
 }
-// Lecture de la collection et mise à jour des cartes en jeu
-async function syncCards(say){
-  let expected=0;try{expected=(await wmJSON('/api/my-collection/stats?sort=rarity')).totalUnique||0}catch(e){}
-  const cards=[];let page=0,total=0,pending=null;
-  while(true){if(syncStop)throw new Error('Synchro arrêtée.');
-    say('Lecture de ta collection… page '+(page+1)+(expected?' / '+Math.ceil(expected/100):''));
-    const d=await wmJSON('/api/my-collection?sort=added&page='+page+'&stats=0');
-    if(!pending)pending=new Set(d.pendingTradeCardIds||[]);
-    const rows=d.collection||[];if(!rows.length)break;
-    for(const u of rows){total++;if(u.starred)continue;if(pending.has(u.id)||pending.has(u.card_id))continue;const c=u.card||{};const n=Math.max(1,Math.min(50,Number(u.count)||1));
-      for(let i=0;i<n;i++)cards.push({wm_id:u.id+':'+i,wm_card_id:u.card_id||c.id,name:c.wikipedia_title||'Sans titre',rarity:RAR[c.rarity]||'commune',image_url:c.hide_image?null:(c.image_url||null)})}
-    page++;if(page>3000)break;await sleep(250)}
-  if(!total)throw new Error('Collection vide ou illisible.');
-  const run=crypto.randomUUID();let added=0;
-  for(let i=0;i<cards.length;i+=1000){say('Enregistrement des cartes… '+fmt(Math.min(i+1000,cards.length))+' / '+fmt(cards.length));const{data,error}=await sb.rpc('admin_sync_chunk',{p_run:run,p_cards:cards.slice(i,i+1000)});if(error)throw error;added+=data.added}
-  const fin=await sb.rpc('admin_sync_finish',{p_run:run,p_seen:cards.length});if(fin.error)throw fin.error;
-  return {added,removed:fin.data.removed};
-}
-// Prix du marché (n cartes au maximum, ~25 par minute)
-async function doPrices(n,say){
-  const nd=await sb.rpc('wp_need_prices',{p_limit:n});if(nd.error)throw nd.error;const need=nd.data||[];
-  let done=0,priced=0,batch=[],stopped='';
-  const flush=async()=>{if(batch.length){const b=batch;batch=[];await sb.rpc('admin_set_prices',{p:b})}};
-  for(let k=0;k<need.length;k++){if(syncStop){stopped='arrêtés';break}
-    const it=need[k];let v=null;
-    try{const ph=await wmJSON('/api/marketplace/cards/'+encodeURIComponent(it.id)+'/price-history');v=priceFrom(ph,CODE[it.r])}
-    catch(err){stopped=err.rate?'en pause (limite WikiMasters)':'interrompus : '+err.message;break}
-    batch.push({wm_card_id:it.id,value:v});done++;if(v)priced++;if(batch.length>=20)await flush();
-    if(say&&done%5===0)say('Prix du marché '+done+' / '+need.length);
-    await sleep(2400)}
-  await flush();
-  if(done){await sb.rpc('admin_refresh_defaults');await sb.rpc('wp_auto_price')}
-  return {done,priced,stopped};
-}
-let syncing=false,syncStop=false;
-async function syncNow(){
-  if(syncing){syncStop=true;$('#syncMsg').textContent='Arrêt demandé…';return}
-  syncing=true;syncStop=false;$('#syncGo').textContent='Arrêter';const say=t=>{$('#syncMsg').textContent=t};
-  try{const s=await syncCards(say);const p=await doPrices(3000,t=>say('+'+fmt(s.added)+' cartes ajoutées, '+fmt(s.removed)+' retirées · '+t+' (garde la page ouverte)'));
-    say('Synchro terminée ✓ +'+fmt(s.added)+' ajoutées, '+fmt(s.removed)+' retirées, '+p.priced+' prix du marché mis à jour'+(p.stopped?' (prix '+p.stopped+')':'')+'.')}
-  catch(err){say('⚠ '+errMsg(err))}
-  syncing=false;$('#syncGo').textContent='Synchroniser maintenant';load();
-}
+
 // ---------- Pilote automatique ----------
-let apTimer=null,apRunning=false,apHeld=false;
+let apRunning=false,apHeld=false;
 const apEnabled=()=>{try{return localStorage.getItem('wp-autopilot')!=='0'}catch(e){return true}};
-function apLog(t){const el=$('#apLog');if(!el)return;const li=document.createElement('li');li.textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+t;el.prepend(li);while(el.children.length>10)el.lastChild.remove()}
-function apRender(){const on=apEnabled();$('#apToggle').textContent=on?'Mettre en pause':'Activer';$('#apState').textContent=on?(apHeld?'Actif : dépôts, retraits, livraisons, prix et synchro quotidienne sont gérés tout seuls tant que cette page est ouverte.':'Actif dans un autre onglet.'):'En pause.'}
+function apLog(t){const el=$('#apLog');const li=document.createElement('li');li.textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+t;el.prepend(li);while(el.children.length>10)el.lastChild.remove()}
+function apRender(){const on=apEnabled();$('#apToggle').textContent=on?'Mettre en pause':'Activer';$('#apState').textContent=on?(apHeld?'Actif : les dépôts et les retraits sont traités tout seuls toutes les 2 minutes, tant que cette page est ouverte.':'Actif dans un autre onglet.'):'En pause.'}
 async function apCycle(){
-  if(apRunning||!apEnabled()||!wpx||!admin()||syncing)return;apRunning=true;
-  try{
-    const ctx=await wmContext();
-    await doDeposits(ctx,apLog);
-    await doWithdrawals(ctx,apLog);
-    await doDeliver(t=>{if(!/Rien à livrer/.test(t))apLog(t)},ctx);
-    const ls=cfg.last_sync&&cfg.last_sync.at?Date.parse(cfg.last_sync.at):0;
-    if(Date.now()-ls>24*3600e3){apLog('Synchro quotidienne de la collection…');const s=await syncCards(()=>{});apLog('Collection à jour : +'+fmt(s.added)+' ajoutées, '+fmt(s.removed)+' retirées')}
-    const p=await doPrices(40);if(p.priced)apLog(p.priced+' prix du marché mis à jour');
-    const ap=await sb.rpc('wp_auto_price');if(ap.data&&ap.data.price&&cfg.auto_price&&ap.data.price!==cfg.booster_price)apLog('Prix du booster ajusté à '+fmt(ap.data.price)+' W');
-    await load();
-  }catch(err){apLog('⚠ '+errMsg(err))}
+  if(apRunning||!apEnabled()||!wpx||!admin())return;apRunning=true;
+  try{const ctx=await wmContext();await doDeposits(ctx,apLog);await doWithdrawals(ctx,apLog);await load()}
+  catch(err){apLog('⚠ '+errMsg(err))}
   apRunning=false;
 }
 function apMaybeStart(){
   if(apHeld||!admin()||!wpx)return;apRender();
-  const go=()=>{apHeld=true;apRender();apCycle();apTimer=setInterval(apCycle,180000);return new Promise(()=>{})};
+  const go=()=>{apHeld=true;apRender();apCycle();setInterval(apCycle,120000);return new Promise(()=>{})};
   if(navigator.locks)navigator.locks.request('wikiparis-autopilot',go);else go();
 }
 $('#apToggle').addEventListener('click',()=>{try{localStorage.setItem('wp-autopilot',apEnabled()?'0':'1')}catch(e){}apRender();if(apEnabled())apCycle()});
 $('#apNow').addEventListener('click',()=>{apLog('Cycle lancé à la main');apCycle()});
-$('#dlvGo').addEventListener('click',deliverAll);$('#syncGo').addEventListener('click',syncNow);
-document.addEventListener('click',async e=>{
-  const t=e.target.closest('button');if(!t||!admin())return;
-  let r=null;
-  if(t.dataset.del){r=await sb.from('cards').delete().eq('id',t.dataset.del);if(!r.error)loadCol()}
-  if(t.dataset.dlv)r=await sb.from('plays').update({delivered:true}).eq('id',t.dataset.dlv);
-  if(t.dataset.cr){const id=t.dataset.cr,inp=document.querySelector('[data-amt="'+CSS.escape(id)+'"]'),a=Math.floor(Number(inp?.value)||0);
-    if(a<1)return toast('Indique un montant');
-    r=await sb.rpc('admin_credit',{p_user:id,p_amount:a*Number(t.dataset.s)});if(!r.error)toast('Solde mis à jour')}
-  if(r){if(r.error)toast(errMsg(r.error));load()}
-});
-$('#sSave').addEventListener('click',async()=>{
-  const p=Math.max(1,Math.floor(Number($('#sPrice').value)||0)),c=Math.min(100,Math.max(1,Number($('#sChance').value)||0));
-  const od={};for(const i of document.querySelectorAll('[data-odd]'))od[i.dataset.odd]=Math.max(0,Number(i.value)||0);
-  const{error}=await sb.from('config').update({booster_price:p,booster_chance:c,rarity_odds:od,auto_price:$('#sAuto').value==='1',price_margin:Math.max(0,Number($('#sMargin').value)||0),wheel_on:$('#sWheel').value==='1',wheel_max_bet:Math.max(1,Math.floor(Number($('#sWMax').value)||200))}).eq('id',1);if(!error&&$('#sAuto').value==='1')await sb.rpc('wp_auto_price');
-  toast(error?errMsg(error):'Réglages enregistrés');$('#sSave').focus();load();
-});
-$('#impGo').addEventListener('click',async()=>{
-  const rows=$('#imp').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const[name,r,v]=l.split(/[;\t]/).map(x=>(x||'').trim());
-    return name?{name:name.slice(0,120),rarity:rkey(r),value:Math.max(1,Math.floor(Number(String(v).replace(/\s/g,''))||1))}:null}).filter(Boolean);
-  if(!rows.length)return toast('Rien à importer');
-  const{error}=await sb.from('cards').insert(rows);
-  if(error)return toast(errMsg(error));
-  $('#imp').value='';toast(rows.length+' carte'+(rows.length>1?'s':'')+' importée'+(rows.length>1?'s':''));load();
-});
-
-// ---------- Synchro WikiMasters (fenêtre ouverte par le favori) ----------
-const syncMode=location.hash==='#sync'&&!!window.opener;
-let wmOrigin=null,priceQueue=Promise.resolve(),pricedTotal=0;
-function sp(t){$('#syncPanel').hidden=false;$('#syncPanel').textContent=t;if(wmOrigin)window.opener.postMessage({type:'wp-status',text:t},wmOrigin)}
-function toWM(o){if(window.opener&&wmOrigin)window.opener.postMessage(o,wmOrigin)}
-if(syncMode){
-  window.addEventListener('message',async e=>{
-    if(!WM_ORIGINS.includes(e.origin)||!e.data||typeof e.data!=='object'||!admin())return;
-    wmOrigin=e.origin;const d=e.data;
-    if(d.type==='wp-cards'&&Array.isArray(d.cards)){
-      try{
-        const run=crypto.randomUUID(),cs=d.cards;let added=0,updated=0;
-        for(let i=0;i<cs.length;i+=1000){
-          sp('Wikiparis enregistre les cartes… '+fmt(Math.min(i+1000,cs.length))+' / '+fmt(cs.length));
-          const{data,error}=await sb.rpc('admin_sync_chunk',{p_run:run,p_cards:cs.slice(i,i+1000)});
-          if(error)throw error;added+=data.added;updated+=data.updated;
-        }
-        const fin=await sb.rpc('admin_sync_finish',{p_run:run,p_seen:cs.length});if(fin.error)throw fin.error;
-        const need=await sb.rpc('wp_need_prices',{p_limit:3000});if(need.error)throw need.error;
-        sp('Cartes à jour : +'+fmt(added)+' ajoutées, '+fmt(fin.data.removed)+' retirées. Récupération des prix du marché…');
-        toWM({type:'wp-synced',added,updated,removed:fin.data.removed,needPrices:need.data||[]});
-      }catch(err){toWM({type:'wp-synced',error:'Wikiparis : '+errMsg(err)});sp('Erreur : '+errMsg(err))}
-    }
-    if(d.type==='wp-prices'&&Array.isArray(d.prices)){
-      priceQueue=priceQueue.then(async()=>{const{data,error}=await sb.rpc('admin_set_prices',{p:d.prices});if(error)sp('Erreur prix : '+errMsg(error));else pricedTotal+=data})
-    }
-    if(d.type==='wp-get-deliveries'){
-      const{data,error}=await sb.rpc('admin_deliveries');
-      toWM({type:'wp-deliveries',list:error?[]:(data||[]),error:error?errMsg(error):null});
-    }
-    if(d.type==='wp-delivered'&&Array.isArray(d.plays)){
-      for(const id of d.plays)await sb.from('plays').update({delivered:true}).eq('id',id);
-      await load();sp(d.plays.length+' gain(s) marqué(s) comme livré(s).');
-    }
-    if(d.type==='wp-prices-done'){
-      priceQueue=priceQueue.then(async()=>{await sb.rpc('admin_refresh_defaults');await load();sp('Synchro terminée ✓ '+fmt(pricedTotal)+' prix du marché enregistrés. Tu peux fermer cette fenêtre.');toWM({type:'wp-done',remaining:stats.unpriced})})
-    }
-  });
-}
-function announce(){if(!syncMode)return;for(const o of WM_ORIGINS)try{window.opener.postMessage({type:'wp-ready',admin:admin()},o)}catch(e){}
-  sp(admin()?'Fenêtre de synchro prête : garde-la ouverte.':'Connecte-toi avec le compte admin pour synchroniser.')}
 
 // ---------- Démarrage ----------
 async function start(session){
@@ -587,9 +335,8 @@ async function start(session){
   uid=session.user.id;
   $('#login').hidden=true;$('#app').hidden=false;$('#balBox').hidden=false;
   await load();
-  const h=location.hash.slice(1);show(['booster','roue','collection','historique','compte','admin'].includes(h)?h:(syncMode?'admin':'booster'));
+  const h=location.hash.slice(1);show(['roue','historique','compte','admin'].includes(h)?h:'roue');
   if(!channel)live();
-  announce();
   apMaybeStart();
 }
 sb.auth.getSession().then(({data})=>start(data.session));
