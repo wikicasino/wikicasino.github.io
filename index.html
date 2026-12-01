@@ -55,6 +55,23 @@ td.n{text-align:right;white-space:nowrap}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 120px}
 .note{color:var(--mut);font-size:14px}
+.bjTable{display:grid;gap:22px;align-content:center;min-height:300px}
+.hand .who{display:flex;gap:10px;align-items:baseline;margin-bottom:8px;color:#cfe0cf;font-size:15px}
+.hand .who b{font:700 24px var(--serif);color:var(--ivory);font-variant-numeric:lining-nums}
+.cards{display:flex;min-height:112px;padding-left:2px}
+.card{position:relative;flex:none;width:76px;height:108px;border-radius:9px;background:var(--ivory);color:#1b1206;box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.08)}
+.card+.card{margin-left:-26px}
+.card .tl{position:absolute;top:6px;left:8px;font:700 17px/1.05 var(--serif);text-align:center}
+.card .mid{position:absolute;inset:0;display:grid;place-items:center;font-size:38px;line-height:1}
+.card.red{color:#b3122e}
+.card.back{background:repeating-linear-gradient(45deg,#8c1426 0 6px,#a8203a 6px 12px);box-shadow:0 6px 14px rgba(0,0,0,.45),inset 0 0 0 4px var(--ivory),inset 0 0 0 6px var(--brass)}
+.slotc{flex:none;width:76px;height:108px;border:2px dashed rgba(242,232,208,.28);border-radius:9px}.slotc+.slotc{margin-left:10px}
+.card.deal{animation:deal .32s ease-out both}
+@keyframes deal{from{transform:translate(30px,-26px) rotate(8deg);opacity:0}}
+.bjActs{display:flex;gap:8px;flex-wrap:wrap}.bjActs .big{flex:1 1 30%;padding-inline:12px}
+.big.alt{background:transparent;color:var(--ivory);box-shadow:inset 0 0 0 2px var(--brass-hi)}
+@media(max-width:520px){.card,.slotc{width:62px;height:90px}.card .mid{font-size:30px}.card .tl{font-size:15px}.cards{min-height:94px}}
+@media(prefers-reduced-motion:reduce){.card.deal{animation:none}}
 .histHead{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin-bottom:14px}.histHead h2{margin:0}
 .seg{display:inline-flex;gap:2px;padding:3px;border:1px solid var(--brass);border-radius:999px}
 .seg button{font:inherit;font-weight:500;background:none;border:0;color:var(--mut);padding:8px 16px;border-radius:999px;min-height:40px;cursor:pointer}
@@ -112,6 +129,7 @@ dialog.placard p{margin:0 0 12px}
 <div id="app" hidden>
 <nav id="nav">
   <button data-v="roue">Roue</button>
+  <button data-v="blackjack">Blackjack</button>
   <button data-v="historique">Historique</button>
   <button data-v="compte">Compte</button>
   <button data-v="admin" hidden id="navAdmin">Admin</button>
@@ -127,6 +145,23 @@ dialog.placard p{margin:0 0 12px}
         <div><label for="rStake">Mise (wikibidous)</label><input id="rStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
         <button class="big" id="rGo">Tourner</button>
         <div class="res" id="rRes" aria-live="polite"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" data-p="blackjack" hidden>
+    <div class="stage">
+      <div class="bjTable" aria-live="polite">
+        <div class="hand"><div class="who">Croupier <b id="bjDT"></b></div><div class="cards" id="bjDealer"><div class="slotc"></div><div class="slotc"></div></div></div>
+        <div class="hand"><div class="who">Toi <b id="bjPT"></b></div><div class="cards" id="bjPlayer"><div class="slotc"></div><div class="slotc"></div></div></div>
+      </div>
+      <div class="ctrl">
+        <h2>Blackjack</h2>
+        <p id="bjInfo"></p>
+        <div id="bjBet" class="ctrl"><div><label for="bjStake">Mise (wikibidous)</label><input id="bjStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
+          <button class="big" id="bjDeal">Distribuer</button></div>
+        <div class="bjActs" id="bjActs" hidden><button class="big" id="bjHit">Tirer</button><button class="big alt" id="bjStand">Rester</button><button class="big alt" id="bjDouble">Doubler</button></div>
+        <div class="res" id="bjRes"></div>
       </div>
     </div>
   </section>
@@ -175,8 +210,8 @@ dialog.placard p{margin:0 0 12px}
       <div class="kpis" id="kpis"><p class="note">Chargement…</p></div>
       <p class="note">Bénéfice réel = wikibidous reçus en dépôts − wikibidous envoyés en retraits − ce que tu dois encore aux joueurs (soldes + retraits en attente). Ton propre compte n'est pas compté.</p>
       <div class="cols">
-        <div><h3>Par jour (30 derniers jours)</h3><table class="stack"><thead><tr><th>Jour</th><th>Lancers</th><th>Misé</th><th>Payé</th><th>Bénéfice</th></tr></thead><tbody id="pDays"></tbody></table></div>
-        <div><h3>Par joueur</h3><table class="stack"><thead><tr><th>Joueur</th><th>Lancers</th><th>Misé</th><th>Bénéfice roue</th><th>Déposé</th><th>Retiré</th></tr></thead><tbody id="pPlayers"></tbody></table></div>
+        <div><h3>Par jour (30 derniers jours)</h3><table class="stack"><thead><tr><th>Jour</th><th>Parties</th><th>Misé</th><th>Payé</th><th>Bénéfice</th></tr></thead><tbody id="pDays"></tbody></table></div>
+        <div><h3>Par joueur</h3><table class="stack"><thead><tr><th>Joueur</th><th>Parties</th><th>Misé</th><th>Bénéfice jeux</th><th>Déposé</th><th>Retiré</th></tr></thead><tbody id="pPlayers"></tbody></table></div>
       </div>
     </div>
     <div class="cols">
@@ -189,6 +224,9 @@ dialog.placard p{margin:0 0 12px}
         <h2>Roue</h2>
         <div class="row"><div><label for="sWheel">État</label><select id="sWheel"><option value="1">Ouverte</option><option value="0">Fermée</option></select></div><div><label for="sWMax">Mise maximum</label><input id="sWMax" type="number" min="1" step="1"></div><div><label for="sBonus">Bonus de bienvenue (W)</label><input id="sBonus" type="number" min="0" step="1"></div></div>
         <p class="note">Le bonus est crédité une seule fois, quand un nouveau compte devient actif. Mets 0 pour le couper.</p>
+        <h3>Blackjack</h3>
+        <div class="row"><div><label for="sBj">État</label><select id="sBj"><option value="1">Ouvert</option><option value="0">Fermé</option></select></div><div><label for="sBjMax">Mise maximum</label><input id="sBjMax" type="number" min="1" step="1"></div></div>
+        <p class="note">Règles classiques : blackjack payé 3 pour 2, croupier reste sur 17, doubler sur les 2 premières cartes.</p>
         <p><button class="btn pri" id="sSave">Enregistrer</button></p>
         <p class="note" id="wheelInfo"></p>
         <h3>Chances des gros gains</h3>
@@ -253,7 +291,7 @@ const nm=id=>id===uid?'Toi':(profiles[id]?.pseudo||'Un pote');
 let histView='recent',topPlays=null;
 const when=d=>new Date(d).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 async function loadTop(){
-  const{data,error}=await sb.from('plays').select('user_id,cost,payout,card_name,created_at').eq('mode','roue').order('payout',{ascending:false,nullsFirst:false}).limit(60);
+  const{data,error}=await sb.from('plays').select('user_id,cost,payout,card_name,created_at').in('mode',['roue','blackjack']).order('payout',{ascending:false,nullsFirst:false}).limit(60);
   if(error){toast('Chargement impossible : '+errMsg(error));return}
   topPlays=data.filter(p=>(p.payout||0)>p.cost).sort((a,b)=>(b.payout-b.cost)-(a.payout-a.cost)||new Date(b.created_at)-new Date(a.created_at)).slice(0,20);renderTop();
 }
@@ -314,8 +352,8 @@ $('#logout').addEventListener('click',async()=>{await sb.auth.signOut();location
 async function load(){
   const [p,pl,cf,wd]=await Promise.all([
     sb.from('profiles').select('id,pseudo,balance,is_admin,wm_username,status,status_note'),
-    sb.from('plays').select('user_id,cost,payout,card_name,created_at').eq('mode','roue').order('created_at',{ascending:false}).limit(300),
-    sb.from('config').select('wheel_on,wheel_max_bet,welcome_bonus,wheel_odds').eq('id',1).maybeSingle(),
+    sb.from('plays').select('user_id,mode,cost,payout,card_name,created_at').in('mode',['roue','blackjack']).order('created_at',{ascending:false}).limit(300),
+    sb.from('config').select('wheel_on,wheel_max_bet,welcome_bonus,wheel_odds,bj_on,bj_max_bet').eq('id',1).maybeSingle(),
     sb.from('withdrawals').select('*').order('created_at',{ascending:false}).limit(50)]);
   const err=p.error||pl.error||cf.error||wd.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
   profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;myWd=wd.data.filter(w=>w.user_id===uid);drawWheel();
@@ -330,7 +368,7 @@ async function loadAdmin(){
 const sg=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
 function renderAdmin(){
   if(stats){const t=stats.totals,real=t.deposits-t.withdrawals-t.pending_wd-t.balances;
-    const k=[['main',sg(real)+' W','Bénéfice réel'],['',sg(t.stakes-t.payouts)+' W','Bénéfice de la roue ('+fmt(t.spins)+' lancers)'],['',fmt(t.deposits)+' W','Reçu en dépôts'],['',fmt(t.withdrawals)+' W','Envoyé en retraits'],['',fmt(t.balances+t.pending_wd)+' W','Dû aux joueurs'],['',fmt(t.bonuses)+' W','Bonus offerts']];
+    const k=[['main',sg(real)+' W','Bénéfice réel'],['',sg(t.stakes-t.payouts)+' W','Bénéfice des jeux : roue '+sg(t.wheel_profit??(t.stakes-t.payouts))+', blackjack '+sg(t.bj_profit??0)+' ('+fmt(t.spins)+' parties)'],['',fmt(t.deposits)+' W','Reçu en dépôts'],['',fmt(t.withdrawals)+' W','Envoyé en retraits'],['',fmt(t.balances+t.pending_wd)+' W','Dû aux joueurs'],['',fmt(t.bonuses)+' W','Bonus offerts']];
     $('#kpis').innerHTML=k.map(x=>'<div class="kpi '+x[0]+'"><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></div>').join('');
     $('#pDays').innerHTML=stats.days.length?stats.days.map(d=>'<tr><td>'+esc(new Date(d.day+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}))+'</td><td class="n">'+fmt(d.spins)+'</td><td class="n">'+fmt(d.stakes)+'</td><td class="n">'+fmt(d.payouts)+'</td><td class="n">'+sg(d.profit)+'</td></tr>').join(''):'<tr><td colspan="5" class="note">Aucun lancer sur la période.</td></tr>';
     $('#pPlayers').innerHTML=stats.players.length?stats.players.map(p=>'<tr><td>'+esc(p.name)+'</td><td class="n">'+fmt(p.spins)+'</td><td class="n">'+fmt(p.stakes)+'</td><td class="n">'+sg(p.profit)+'</td><td class="n">'+fmt(p.deposits)+'</td><td class="n">'+fmt(p.withdrawals)+'</td></tr>').join(''):'<tr><td colspan="6" class="note">Aucun joueur.</td></tr>'}
@@ -402,6 +440,60 @@ $('#rGo').addEventListener('click',async()=>{
   load();
 });
 
+// ---------- Blackjack ----------
+let bj=null,bjSeen={p:0,d:0};
+const SUIT={S:'♠',H:'♥',D:'♦',C:'♣'},RK={J:'V',Q:'D',K:'R'};
+function bjVal(c){let n=0,a=false;for(const x of c){if(x==='??')continue;const r=x.slice(0,-1);n+=r==='A'?1:['J','Q','K','10'].includes(r)?10:Number(r);if(r==='A')a=true}return a&&n+10<=21?n+10:n}
+function cardHTML(c,isNew){
+  if(c==='??')return '<div class="card back'+(isNew?' deal':'')+'" role="img" aria-label="Carte cachée"></div>';
+  const r=c.slice(0,-1),s=c.slice(-1),lab=RK[r]||r;
+  return '<div class="card'+(s==='H'||s==='D'?' red':'')+(isNew?' deal':'')+'" role="img" aria-label="'+lab+' '+SUIT[s]+'"><span class="tl">'+lab+'<br>'+SUIT[s]+'</span><span class="mid">'+SUIT[s]+'</span></div>';
+}
+function bjDraw(player,dealer){
+  $('#bjPlayer').innerHTML=player.map((c,i)=>cardHTML(c,i>=bjSeen.p)).join('');
+  $('#bjDealer').innerHTML=dealer.map((c,i)=>cardHTML(c,i>=bjSeen.d||(c!=='??'&&i===1&&bjSeen.hidden))).join('');
+  bjSeen={p:player.length,d:dealer.length,hidden:dealer[1]==='??'};
+  $('#bjPT').textContent=player.length?bjVal(player):'';$('#bjDT').textContent=dealer.length?bjVal(dealer):'';
+}
+function bjControls(){
+  const playing=!!bj&&bj.status==='playing';
+  $('#bjActs').hidden=!playing;$('#bjBet').hidden=playing;
+  for(const id of ['#bjHit','#bjStand','#bjDouble'])$(id).disabled=busy;
+  if(playing)$('#bjDouble').disabled=busy||!bj.can_double||(me().balance||0)<bj.stake;
+}
+function bjMessage(st){
+  const gain=(st.payout||0)-st.bet;
+  return st.result==='blackjack'?'Blackjack ! +'+fmt(gain)+' W':st.result==='gagné'?(st.dealer_total>21?'Le croupier dépasse 21 : ':'Gagné : ')+'+'+fmt(gain)+' W':st.result==='égalité'?'Égalité : ta mise est rendue':(st.player_total>21?'Tu dépasses 21 : ':'Perdu : ')+'−'+fmt(st.bet)+' W';
+}
+async function bjShow(st){
+  bj=st;
+  if(st.status==='playing'){bjDraw(st.player,st.dealer);bjControls();return}
+  // Main terminée : on dévoile les cartes du croupier une par une, le solde reste figé jusqu'au bout
+  freezeBal=st.balance-(st.payout||0);render();
+  bjDraw(st.player,[st.dealer[0],'??']);$('#bjActs').hidden=true;
+  const fast=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  await sleep(fast?50:450);
+  for(let n=2;n<=st.dealer.length;n++){bjDraw(st.player,st.dealer.slice(0,n));await sleep(fast?50:650)}
+  $('#bjRes').textContent=bjMessage(st);
+  freezeBal=null;busy=false;render();bjControls();load();
+}
+async function bjCall(fn,args){
+  if(busy)return;busy=true;render();bjControls();
+  const{data,error}=await sb.rpc(fn,args);
+  if(error){busy=false;toast(errMsg(error));render();bjControls();if(/main en cours/i.test(error.message||''))bjResume();return}
+  if(data.balance!=null&&profiles[uid])profiles[uid].balance=data.balance;
+  if(data.status==='playing'){busy=false;render();await bjShow(data)}
+  else await bjShow(data);
+}
+$('#bjDeal').addEventListener('click',()=>{
+  const st=Math.floor(Number($('#bjStake').value)||0);if(st<1)return toast('Indique une mise');
+  bjSeen={p:0,d:0};$('#bjRes').textContent='';bjCall('bj_start',{p_stake:st});
+});
+$('#bjHit').addEventListener('click',()=>bj&&bjCall('bj_hit',{p_id:bj.id}));
+$('#bjStand').addEventListener('click',()=>bj&&bjCall('bj_stand',{p_id:bj.id}));
+$('#bjDouble').addEventListener('click',()=>bj&&bjCall('bj_double',{p_id:bj.id}));
+async function bjResume(){const{data}=await sb.rpc('bj_state');if(data){bjSeen={p:0,d:0};bj=data;bjDraw(data.player,data.dealer);bjControls();$('#bjRes').textContent='Main en cours : à toi de jouer.'}}
+
 // ---------- Affichage ----------
 function render(){
   $('#bal').textContent=fmt(freezeBal??me().balance);
@@ -410,6 +502,9 @@ function render(){
   $('#pendingBox').hidden=act;
   if(!act)$('#pendingMsg').textContent=(me().status==='refused'?'Compte refusé : ':'Compte en attente : ')+(me().status_note||'vérification de ton pseudo WikiMasters en cours.')+(me().status==='refused'?' Corrige ton pseudo WikiMasters dans Compte.':'');
   $('#rGo').disabled=busy||!act||cfg.wheel_on===false||(me().balance||0)<1;
+  $('#bjInfo').textContent=cfg.bj_on===false?'Le blackjack est fermé pour le moment.':'Blackjack payé 3 pour 2. Le croupier reste sur 17. Mise maximum '+fmt(cfg.bj_max_bet||200)+' W.';
+  $('#bjDeal').disabled=busy||!act||cfg.bj_on===false||(me().balance||0)<1;
+  if(bj&&bj.status==='playing')$('#bjDouble').disabled=busy||!bj.can_double||(me().balance||0)<bj.stake;
   $('#hist').innerHTML=plays.length?plays.slice(0,100).map(p=>{const n=(p.payout||0)-p.cost;return '<tr><td>'+esc(nm(p.user_id))+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+esc(String(p.card_name||'').replace('.',','))+'</td><td class="n">'+(n>=0?'+':'')+fmt(n)+'</td></tr>'}).join(''):"<tr><td colspan='4' class='note'>Personne n'a encore joué.</td></tr>";
   const ps=Object.values(profiles).sort((a,b)=>b.balance-a.balance);
   $('#rank').innerHTML=ps.map(p=>'<tr><td>'+esc(p.id===uid?p.pseudo+' (toi)':p.pseudo)+'</td><td class="n">'+fmt(p.balance)+'</td></tr>').join('');
@@ -424,10 +519,12 @@ function render(){
     if(document.activeElement!==$('#sWheel'))$('#sWheel').value=cfg.wheel_on===false?'0':'1';
     if(document.activeElement!==$('#sWMax'))$('#sWMax').value=cfg.wheel_max_bet||200;
     if(document.activeElement!==$('#sBonus'))$('#sBonus').value=cfg.welcome_bonus??0;
+    if(document.activeElement!==$('#sBj'))$('#sBj').value=cfg.bj_on===false?'0':'1';
+    if(document.activeElement!==$('#sBjMax'))$('#sBjMax').value=cfg.bj_max_bet||200;
     const P=oddsOf(cfg.wheel_odds),oe=[['#oX5','5'],['#oX10','10'],['#oX25','25']];
     if(!oDirty){for(const[id,k]of oe)$(id).value=P[k];oddsPreview()}
-    const gain=plays.reduce((a,p)=>a+p.cost-(p.payout||0),0);
-    $('#wheelInfo').textContent=plays.length?plays.length+' derniers tours : '+(gain>=0?'tu gagnes ':'tu perds ')+fmt(Math.abs(gain))+' W.':"Personne n'a encore joué.";
+    const wp=plays.filter(p=>p.mode!=='blackjack'),gain=wp.reduce((a,p)=>a+p.cost-(p.payout||0),0);
+    $('#wheelInfo').textContent=wp.length?wp.length+' derniers tours : '+(gain>=0?'tu gagnes ':'tu perds ')+fmt(Math.abs(gain))+' W.':"Personne n'a encore joué.";
   }
 }
 
@@ -446,7 +543,7 @@ document.addEventListener('click',async e=>{
   const r=await sb.rpc('admin_credit',{p_user:id,p_amount:a*Number(t.dataset.s)});toast(r.error?errMsg(r.error):'Solde mis à jour');load();
 });
 $('#sSave').addEventListener('click',async()=>{
-  const{error}=await sb.from('config').update({wheel_on:$('#sWheel').value==='1',wheel_max_bet:Math.max(1,Math.floor(Number($('#sWMax').value)||200)),welcome_bonus:Math.min(100000,Math.max(0,Math.floor(Number($('#sBonus').value)||0)))}).eq('id',1);
+  const{error}=await sb.from('config').update({wheel_on:$('#sWheel').value==='1',wheel_max_bet:Math.max(1,Math.floor(Number($('#sWMax').value)||200)),welcome_bonus:Math.min(100000,Math.max(0,Math.floor(Number($('#sBonus').value)||0))),bj_on:$('#sBj').value==='1',bj_max_bet:Math.max(1,Math.floor(Number($('#sBjMax').value)||200))}).eq('id',1);
   toast(error?errMsg(error):'Réglages enregistrés');load();
 });
 $('#aSave').addEventListener('click',async()=>{
@@ -555,7 +652,8 @@ async function start(session){
   uid=session.user.id;
   $('#login').hidden=true;$('#app').hidden=false;$('#balBox').hidden=false;
   await load();
-  const h=location.hash.slice(1);show(['roue','historique','compte','admin'].includes(h)?h:'roue');
+  const h=location.hash.slice(1);show(['roue','blackjack','historique','compte','admin'].includes(h)?h:'roue');
+  bjResume();
   let hideDep=false;try{hideDep=localStorage.getItem('wc-hide-dep')==='1'}catch(e){}
   if(!admin()&&!hideDep)openDep();
   if(!channel)live();
