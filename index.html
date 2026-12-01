@@ -114,7 +114,6 @@ td.n{text-align:right;white-space:nowrap}
         <div><label for="rStake">Mise (wikibidous)</label><input id="rStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
         <button class="big" id="rGo">Tourner</button>
         <div class="res" id="rRes" aria-live="polite"></div>
-        <table class="rodds"><thead><tr><th>Case</th><th>Chance</th><th>Résultat</th></tr></thead><tbody id="rOdds"></tbody></table>
       </div>
     </div>
   </section>
@@ -184,6 +183,8 @@ td.n{text-align:right;white-space:nowrap}
         <p class="note" id="evInfo"></p>
         <div class="row"><div><label for="sWheel">Roue</label><select id="sWheel"><option value="1">Ouverte</option><option value="0">Fermée</option></select></div><div><label for="sWMax">Mise max de la roue</label><input id="sWMax" type="number" min="1" step="1"></div></div>
         <p class="note" id="wheelInfo"></p>
+        <p class="note" id="rtpInfo"></p>
+        <table><thead><tr><th>Case</th><th>Chance</th><th>Résultat</th></tr></thead><tbody id="rOdds"></tbody></table>
         <div class="row"><div><label for="sAuto">Prix du booster</label><select id="sAuto"><option value="1">Automatique (valeur moyenne + marge)</option><option value="0">Manuel</option></select></div><div><label for="sMargin">Marge (%)</label><input id="sMargin" type="number" min="0" max="200" step="1"></div></div>
         <button class="btn pri" id="sSave">Enregistrer</button>
       </div>
@@ -281,7 +282,7 @@ function render(){
   const {av,tot,o,br}=oddsShown();
   $('#bInfo').textContent=fmt(cfg.booster_price)+" wikibidous le booster · "+Number(cfg.booster_chance)+" % de chance d'obtenir une carte · "+fmt(stats.dispo)+' cartes en jeu'+(tot?' · '+av.map(r=>r.l+' '+(Number(o[r.k])/tot*100).toFixed(1).replace('.',',')+' %').join(', '):'');
   $('#bGo').disabled=busy||!stats.dispo||(me().balance||0)<cfg.booster_price;
-  $('#rInfo').textContent=cfg.wheel_on===false?'La roue est fermée pour le moment.':'Mise maximum '+fmt(cfg.wheel_max_bet||200)+' W · la roue rend en moyenne 92 % des mises : la banque gagne sur la durée.';
+  $('#rInfo').textContent=cfg.wheel_on===false?'La roue est fermée pour le moment.':'Mise maximum '+fmt(cfg.wheel_max_bet||200)+' W.';
   $('#rGo').disabled=busy||cfg.wheel_on===false||(me().balance||0)<1;
   $('#colInfo').textContent=stats.dispo?fmt(stats.dispo)+' cartes en jeu, '+fmt(stats.won)+' déjà gagnée'+(stats.won>1?'s':'')+'.':"Aucune carte en jeu pour l'instant.";
   $('#hist').innerHTML=plays.length?plays.slice(0,80).map(p=>'<tr><td>'+esc(nm(p.user_id))+'</td><td>'+(p.mode==='roue'?'Roue':p.mode==='pari'?'Pari ciblé':'Booster')+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+(p.mode==='roue'?esc(String(p.card_name||'').replace('.',','))+' → '+fmt(p.payout)+' W':p.won?'<b>'+esc(p.card_name)+'</b>':(p.mode==='pari'?'Perdu ('+esc(p.card_name)+')':'Booster vide'))+'</td><td>'+(p.won?(p.delivered?'Livrée':'En attente'):'')+'</td></tr>').join(''):"<tr><td colspan='5' class='note'>Personne n'a encore joué.</td></tr>";
@@ -339,7 +340,7 @@ $('#bGo').addEventListener('click',async()=>{
 });
 
 // ---------- La Roue ----------
-const SEG=[{m:0,p:48,c:'#3b4252'},{m:2,p:9.5,c:'#2f6fd6'},{m:0.5,p:20,c:'#6b7280'},{m:10,p:1.1,c:'#8a3fd1'},{m:1.5,p:18,c:'#2f9e5b'},{m:25,p:0.4,c:'#d69a12'},{m:5,p:3,c:'#d6336c'}];
+const SEG=[{m:0,p:49,c:'#3b4252'},{m:2,p:9,c:'#2f6fd6'},{m:0.5,p:20,c:'#6b7280'},{m:10,p:0.9,c:'#8a3fd1'},{m:1.5,p:18,c:'#2f9e5b'},{m:25,p:0.3,c:'#d69a12'},{m:5,p:2.8,c:'#d6336c'}];
 const xm=m=>'x'+String(m).replace('.',',');
 function pol(deg,r){const t=(deg-90)*Math.PI/180;return (Math.cos(t)*r).toFixed(2)+' '+(Math.sin(t)*r).toFixed(2)}
 let wAngle=0;const wStart={};
@@ -347,7 +348,8 @@ let wAngle=0;const wStart={};
   parts.push('<path d="M0 0 L'+pol(a0,100)+' A100 100 0 '+((a1-a0)>180?1:0)+' 1 '+pol(a1,100)+' Z" fill="'+s.c+'" stroke="#fff" stroke-width="1"/>');
   if(s.p>=3){const mid=(a0+a1)/2,t=pol(mid,68);parts.push('<text x="'+t.split(' ')[0]+'" y="'+t.split(' ')[1]+'" fill="#fff" font-size="13" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate('+mid+' '+t+')">'+xm(s.m)+'</text>')}}
  $('#wheel').innerHTML=parts.join('')+'<circle r="14" fill="#fff"/>';
- $('#rOdds').innerHTML=SEG.slice().sort((a,b)=>a.m-b.m).map(s=>'<tr><td><span class="dot" style="background:'+s.c+'"></span>'+xm(s.m)+'</td><td class="n">'+String(s.p).replace('.',',')+' %</td><td>'+(s.m===0?'perdu':s.m<1?'tu récupères la moitié':'gain x'+String(s.m).replace('.',','))+'</td></tr>').join('');}
+ $('#rOdds').innerHTML=SEG.slice().sort((a,b)=>a.m-b.m).map(s=>'<tr><td><span class="dot" style="background:'+s.c+'"></span>'+xm(s.m)+'</td><td class="n">'+String(s.p).replace('.',',')+' %</td><td>'+(s.m===0?'perdu':s.m<1?'tu récupères la moitié':'gain x'+String(s.m).replace('.',','))+'</td></tr>').join('');
+ const rtp=SEG.reduce((a,s)=>a+s.m*s.p,0);$('#rtpInfo').textContent='Retour moyen pour les joueurs : '+String(Math.round(rtp*10)/10).replace('.',',')+' % : tu gardes en moyenne '+String(Math.round((100-rtp)*10)/10).replace('.',',')+' % des mises. Chances visibles seulement ici.';}
 $('#rGo').addEventListener('click',async()=>{
   const st=Math.floor(Number($('#rStake').value)||0);if(busy||st<1)return;busy=true;render();$('#rRes').textContent='';
   const{data,error}=await sb.rpc('spin_wheel',{p_stake:st});
