@@ -63,7 +63,7 @@ td.n{text-align:right;white-space:nowrap}
   <form id="lForm" class="ctrl">
     <div><label for="mail">E-mail</label><input id="mail" type="email" required autocomplete="email"></div>
     <div><label for="pwd">Mot de passe (6 caractères minimum)</label><input id="pwd" type="password" required minlength="6" autocomplete="current-password"></div>
-    <div id="pseudoBox" hidden><label for="pseudo">Pseudo</label><input id="pseudo" maxlength="40" autocomplete="nickname"></div>
+    <div id="pseudoBox" hidden><label for="pseudo">Ton pseudo WikiMasters (exact)</label><input id="pseudo" maxlength="40" autocomplete="nickname"></div>
     <button class="btn pri" id="lGo">Se connecter</button>
   </form>
   <button class="btn" id="lSwitch" type="button">Pas encore de compte ? Créer un compte</button>
@@ -77,6 +77,7 @@ td.n{text-align:right;white-space:nowrap}
   <button data-v="admin" hidden id="navAdmin">Admin</button>
 </nav>
 <main>
+  <p class="band" id="pendingBox" hidden style="padding-bottom:0"><span class="box" style="display:block" id="pendingMsg"></span></p>
   <section class="band" data-p="roue" hidden>
     <div class="stage">
       <div class="slot"><div class="wheel"><svg id="wheel" viewBox="-104 -104 208 208" role="img" aria-label="Roue de la fortune"></svg><div class="pin"></div></div></div>
@@ -100,7 +101,8 @@ td.n{text-align:right;white-space:nowrap}
       <div class="box">
         <h2>Ton compte</h2>
         <form id="psForm" class="row"><div><label for="ps">Pseudo affiché</label><input id="ps" maxlength="40" required></div><button class="btn pri">Enregistrer</button></form>
-        <form id="wmForm" class="row" style="margin-top:14px"><div><label for="wmName">Ton pseudo WikiMasters (si différent)</label><input id="wmName" maxlength="40"></div><button class="btn pri">Enregistrer</button></form>
+        <form id="wmForm" class="row" style="margin-top:14px"><div><label for="wmName">Ton pseudo WikiMasters</label><input id="wmName" maxlength="40"></div><button class="btn pri">Enregistrer</button></form>
+        <p class="note">Changer ce pseudo remet ton compte en vérification pendant quelques minutes.</p>
         <h2 style="margin-top:22px">Déposer</h2>
         <p class="note" id="depInfo"></p>
         <button class="btn" id="logout" style="margin-top:8px">Se déconnecter</button>
@@ -130,7 +132,7 @@ td.n{text-align:right;white-space:nowrap}
       <div class="box">
         <h2>Joueurs</h2>
         <p class="note">Correction manuelle d'un solde : + pour créditer, − pour débiter.</p>
-        <table class="stack"><thead><tr><th>Joueur</th><th>WikiMasters</th><th>Solde</th><th>Montant</th></tr></thead><tbody id="plist"></tbody></table>
+        <table class="stack"><thead><tr><th>Joueur</th><th>WikiMasters</th><th>Statut</th><th>Solde</th><th>Montant</th></tr></thead><tbody id="plist"></tbody></table>
       </div>
       <div class="box">
         <h2>Roue</h2>
@@ -173,9 +175,10 @@ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){
 // ---------- Connexion ----------
 let signup=false;
 $('#lSwitch').addEventListener('click',()=>{signup=!signup;$('#pseudoBox').hidden=!signup;$('#lGo').textContent=signup?'Créer mon compte':'Se connecter';$('#lSwitch').textContent=signup?'Déjà un compte ? Se connecter':'Pas encore de compte ? Créer un compte';$('#pwd').autocomplete=signup?'new-password':'current-password'});
-const frErr=m=>/invalid login/i.test(m)?'E-mail ou mot de passe incorrect.':/already registered|already exists/i.test(m)?'Ce compte existe déjà : connecte-toi.':/at least 6|password should/i.test(m)?'Mot de passe trop court (6 caractères minimum).':/rate limit/i.test(m)?'Trop de tentatives, réessaie dans quelques minutes.':m;
+const frErr=m=>/invalid login/i.test(m)?'E-mail ou mot de passe incorrect.':/already registered|already exists/i.test(m)?'Ce compte existe déjà : connecte-toi.':/at least 6|password should/i.test(m)?'Mot de passe trop court (6 caractères minimum).':/rate limit/i.test(m)?'Trop de tentatives, réessaie dans quelques minutes.':/database error saving new user/i.test(m)?'Ce pseudo WikiMasters est déjà utilisé par un autre compte.':m;
 $('#lForm').addEventListener('submit',async e=>{e.preventDefault();const email=$('#mail').value.trim(),password=$('#pwd').value;
-  const r=signup?await sb.auth.signUp({email,password,options:{data:{name:$('#pseudo').value.trim()||undefined}}}):await sb.auth.signInWithPassword({email,password});
+  const wmp=$('#pseudo').value.trim();if(signup&&!wmp)return toast('Indique ton pseudo WikiMasters exact');
+  const r=signup?await sb.auth.signUp({email,password,options:{data:{wm_username:wmp,name:wmp}}}):await sb.auth.signInWithPassword({email,password});
   if(r.error)return toast(frErr(r.error.message||''));
   if(!r.data.session)toast("Compte créé, mais la confirmation par e-mail est activée : préviens l'admin.")});
 $('#logout').addEventListener('click',async()=>{await sb.auth.signOut();location.reload()});
@@ -183,7 +186,7 @@ $('#logout').addEventListener('click',async()=>{await sb.auth.signOut();location
 // ---------- Données ----------
 async function load(){
   const [p,pl,cf,wd]=await Promise.all([
-    sb.from('profiles').select('id,pseudo,balance,is_admin,wm_username'),
+    sb.from('profiles').select('id,pseudo,balance,is_admin,wm_username,status,status_note'),
     sb.from('plays').select('user_id,cost,payout,card_name,created_at').eq('mode','roue').order('created_at',{ascending:false}).limit(300),
     sb.from('config').select('wheel_on,wheel_max_bet').eq('id',1).maybeSingle(),
     sb.from('withdrawals').select('*').order('created_at',{ascending:false}).limit(50)]);
@@ -228,7 +231,10 @@ $('#rGo').addEventListener('click',async()=>{
 function render(){
   $('#bal').textContent=fmt(freezeBal??me().balance);
   $('#rInfo').textContent=cfg.wheel_on===false?'La roue est fermée pour le moment.':'Mise maximum '+fmt(cfg.wheel_max_bet||200)+' W.';
-  $('#rGo').disabled=busy||cfg.wheel_on===false||(me().balance||0)<1;
+  const act=me().status!=='pending'&&me().status!=='refused';
+  $('#pendingBox').hidden=act;
+  if(!act)$('#pendingMsg').textContent=(me().status==='refused'?'Compte refusé : ':'Compte en attente : ')+(me().status_note||'vérification de ton pseudo WikiMasters en cours.')+(me().status==='refused'?' Corrige ton pseudo WikiMasters dans Compte.':'');
+  $('#rGo').disabled=busy||!act||cfg.wheel_on===false||(me().balance||0)<1;
   $('#hist').innerHTML=plays.length?plays.slice(0,100).map(p=>{const n=(p.payout||0)-p.cost;return '<tr><td>'+esc(nm(p.user_id))+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+esc(String(p.card_name||'').replace('.',','))+'</td><td class="n">'+(n>=0?'+':'')+fmt(n)+'</td></tr>'}).join(''):"<tr><td colspan='4' class='note'>Personne n'a encore joué.</td></tr>";
   const ps=Object.values(profiles).sort((a,b)=>b.balance-a.balance);
   $('#rank').innerHTML=ps.map(p=>'<tr><td>'+esc(p.id===uid?p.pseudo+' (toi)':p.pseudo)+'</td><td class="n">'+fmt(p.balance)+'</td></tr>').join('');
@@ -239,7 +245,7 @@ function render(){
   const WS={pending:'En cours',sent:'Envoyé',cancelled:'Annulé'};
   $('#wdList').innerHTML=myWd.length?myWd.map(w=>'<tr><td>'+new Date(w.created_at).toLocaleDateString('fr-FR')+'</td><td class="n">'+fmt(w.amount)+'</td><td>'+esc(WS[w.status]||w.status)+(w.note?' · '+esc(w.note):'')+(w.status==='pending'?' <button class="btn" data-wdc="'+esc(w.id)+'" type="button">Annuler</button>':'')+'</td></tr>').join(''):'<tr><td colspan="3" class="note">Aucun retrait.</td></tr>';
   if(admin()){
-    $('#plist').innerHTML=ps.map(p=>'<tr><td>'+esc(p.pseudo)+'</td><td>'+esc(p.wm_username||p.pseudo)+'</td><td class="n">'+fmt(p.balance)+'</td><td><div class="row"><input type="number" min="1" data-amt="'+esc(p.id)+'" aria-label="Montant"><button class="btn" data-cr="'+esc(p.id)+'" data-s="1">+</button><button class="btn" data-cr="'+esc(p.id)+'" data-s="-1">−</button></div></td></tr>').join('');
+    $('#plist').innerHTML=ps.map(p=>'<tr><td>'+esc(p.pseudo)+'</td><td>'+esc(p.wm_username||p.pseudo)+'</td><td>'+(p.status==='pending'?'En attente <button class="btn" data-st="active" data-u="'+esc(p.id)+'">Valider</button>':p.status==='refused'?'Refusé <button class="btn" data-st="active" data-u="'+esc(p.id)+'">Valider</button>':'Vérifié'+(p.is_admin?'':' <button class="btn" data-st="refused" data-u="'+esc(p.id)+'">Bloquer</button>'))+'</td><td class="n">'+fmt(p.balance)+'</td><td><div class="row"><input type="number" min="1" data-amt="'+esc(p.id)+'" aria-label="Montant"><button class="btn" data-cr="'+esc(p.id)+'" data-s="1">+</button><button class="btn" data-cr="'+esc(p.id)+'" data-s="-1">−</button></div></td></tr>').join('');
     if(document.activeElement!==$('#sWheel'))$('#sWheel').value=cfg.wheel_on===false?'0':'1';
     if(document.activeElement!==$('#sWMax'))$('#sWMax').value=cfg.wheel_max_bet||200;
     const gain=plays.reduce((a,p)=>a+p.cost-(p.payout||0),0);
@@ -255,6 +261,7 @@ $('#wdList').addEventListener('click',async e=>{const b=e.target.closest('[data-
 
 // ---------- Admin ----------
 document.addEventListener('click',async e=>{
+  const s=e.target.closest('button[data-st]');if(s&&admin()){const r=await sb.rpc('admin_set_status',{p_user:s.dataset.u,p_status:s.dataset.st,p_note:s.dataset.st==='refused'?"Bloqué par l'admin":null});toast(r.error?errMsg(r.error):'Statut mis à jour');load();return}
   const t=e.target.closest('button[data-cr]');if(!t||!admin())return;
   const id=t.dataset.cr,inp=document.querySelector('[data-amt="'+CSS.escape(id)+'"]'),a=Math.floor(Number(inp?.value)||0);
   if(a<1)return toast('Indique un montant');
@@ -283,10 +290,21 @@ async function wmContext(){
   for(const f of fr.friendships||[]){if(f.status&&f.status!=='accepted')continue;const o=f.requester_id===myId?f.addressee:f.requester;if(o&&o.username)friends[o.username.toLowerCase()]=o.id}
   return {myId,friends};
 }
+// Vérification des nouveaux comptes : pseudo WikiMasters existant + ami de l'admin
+async function doVerify(ctx,log){
+  const adm=Object.values(profiles).find(p=>p.is_admin);const admName=adm?wmName(adm):"l'admin";
+  for(const p of Object.values(profiles)){
+    if(p.status!=='pending'||p.is_admin)continue;const u=wmName(p);if(!u)continue;
+    if(ctx.friends[u.toLowerCase()]){await sb.rpc('admin_set_status',{p_user:p.id,p_status:'active',p_note:null});log('Compte de '+p.pseudo+' vérifié et activé');continue}
+    const r=await wm('GET','/api/profile/'+encodeURIComponent(u)+'/collection?page=0');
+    if(r.status===404){await sb.rpc('admin_set_status',{p_user:p.id,p_status:'refused',p_note:'Pseudo WikiMasters « '+u+' » introuvable.'});log('Compte de '+p.pseudo+' refusé : pseudo « '+u+' » introuvable sur WikiMasters')}
+    else if(r.status===200){const note='Pseudo trouvé. Ajoute '+admName+' en ami sur WikiMasters (ou accepte sa demande) pour activer ton compte.';if(p.status_note!==note)await sb.rpc('admin_set_status',{p_user:p.id,p_status:'pending',p_note:note})}
+    await sleep(600)}
+}
 // Dépôts : échanges reçus contenant des wikibidous
 async function doDeposits(ctx,log){
   const t=await wmJSON('/api/trades?active=1');
-  const byName={};for(const p of Object.values(profiles))if(wmName(p))byName[wmName(p).toLowerCase()]=p;
+  const byName={};for(const p of Object.values(profiles))if(wmName(p)&&p.status==='active')byName[wmName(p).toLowerCase()]=p;
   for(const tr of t.trades||[]){
     if(tr.status!=='pending'||tr.recipient_id!==ctx.myId)continue;
     const amt=Math.floor(Number(tr.initiator_wikibidous)||0);if(amt<=0||Number(tr.recipient_wikibidous)>0)continue;
@@ -313,10 +331,10 @@ async function doWithdrawals(ctx,log){
 let apRunning=false,apHeld=false;
 const apEnabled=()=>{try{return localStorage.getItem('wp-autopilot')!=='0'}catch(e){return true}};
 function apLog(t){const el=$('#apLog');const li=document.createElement('li');li.textContent=new Date().toLocaleTimeString('fr-FR',{hour:'2-digit',minute:'2-digit'})+' · '+t;el.prepend(li);while(el.children.length>10)el.lastChild.remove()}
-function apRender(){const on=apEnabled();$('#apToggle').textContent=on?'Mettre en pause':'Activer';$('#apState').textContent=on?(apHeld?'Actif : les dépôts et les retraits sont traités tout seuls toutes les 2 minutes, tant que cette page est ouverte.':'Actif dans un autre onglet.'):'En pause.'}
+function apRender(){const on=apEnabled();$('#apToggle').textContent=on?'Mettre en pause':'Activer';$('#apState').textContent=on?(apHeld?'Actif : vérification des nouveaux comptes, dépôts et retraits traités tout seuls toutes les 2 minutes, tant que cette page est ouverte.':'Actif dans un autre onglet.'):'En pause.'}
 async function apCycle(){
   if(apRunning||!apEnabled()||!wpx||!admin())return;apRunning=true;
-  try{const ctx=await wmContext();await doDeposits(ctx,apLog);await doWithdrawals(ctx,apLog);await load()}
+  try{const ctx=await wmContext();await doVerify(ctx,apLog);await doDeposits(ctx,apLog);await doWithdrawals(ctx,apLog);await load()}
   catch(err){apLog('⚠ '+errMsg(err))}
   apRunning=false;
 }
