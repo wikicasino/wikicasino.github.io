@@ -502,7 +502,7 @@ function render(){
   $('#pendingBox').hidden=act;
   if(!act)$('#pendingMsg').textContent=(me().status==='refused'?'Compte refusé : ':'Compte en attente : ')+(me().status_note||'vérification de ton pseudo WikiMasters en cours.')+(me().status==='refused'?' Corrige ton pseudo WikiMasters dans Compte.':'');
   $('#rGo').disabled=busy||!act||cfg.wheel_on===false||(me().balance||0)<1;
-  $('#bjInfo').textContent=cfg.bj_on===false?'Le blackjack est fermé pour le moment.':'Blackjack payé 3 pour 2. Le croupier reste sur 17. Mise maximum '+fmt(cfg.bj_max_bet||200)+' W.';
+  $('#bjInfo').textContent=cfg.bj_on===false?'Le blackjack est fermé pour le moment.':'Blackjack payé 3 pour 2. Mise maximum '+fmt(cfg.bj_max_bet||200)+' W.';
   $('#bjDeal').disabled=busy||!act||cfg.bj_on===false||(me().balance||0)<1;
   if(bj&&bj.status==='playing')$('#bjDouble').disabled=busy||!bj.can_double||(me().balance||0)<bj.stake;
   $('#hist').innerHTML=plays.length?plays.slice(0,100).map(p=>{const n=(p.payout||0)-p.cost;return '<tr><td>'+esc(nm(p.user_id))+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+esc(String(p.card_name||'').replace('.',','))+'</td><td class="n">'+(n>=0?'+':'')+fmt(n)+'</td></tr>'}).join(''):"<tr><td colspan='4' class='note'>Personne n'a encore joué.</td></tr>";
