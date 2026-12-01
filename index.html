@@ -121,7 +121,8 @@ td.n{text-align:right;white-space:nowrap}
       <div class="box">
         <h2>Ton pseudo</h2>
         <form id="psForm" class="row"><div><label for="ps">Pseudo affiché</label><input id="ps" maxlength="40" required></div><button class="btn pri">Enregistrer</button></form>
-        <p class="note">Pour recharger ton solde, verse des wikibidous à l'admin dans WikiMasters : il te crédite ensuite ici.</p>
+        <form id="wmForm" class="row" style="margin-top:14px"><div><label for="wmName">Ton pseudo WikiMasters</label><input id="wmName" maxlength="40" placeholder="Pour recevoir tes cartes"></div><button class="btn pri">Enregistrer</button></form>
+        <p class="note">Ajoute l'admin en ami sur WikiMasters : tes cartes gagnées t'arrivent par échange. Pour recharger ton solde, verse des wikibidous à l'admin dans WikiMasters : il te crédite ensuite ici.</p>
         <button class="btn" id="logout">Se déconnecter</button>
       </div>
       <div class="box">
@@ -135,13 +136,13 @@ td.n{text-align:right;white-space:nowrap}
     <div class="cols">
       <div class="box">
         <h2>À livrer dans WikiMasters</h2>
-        <p class="note">Mets la carte aux enchères à 1 wikibidou ou propose un échange, puis marque-la livrée.</p>
+        <p class="note">Livraison automatique : sur wiki-masters.com, clique sur le favori « Synchro Wikiparis » puis « Livrer les gains ». Un échange est créé pour chaque gagnant (il doit être dans tes amis et avoir renseigné son pseudo WikiMasters).</p>
         <table class="stack"><thead><tr><th>Gagnant</th><th>Carte</th><th></th></tr></thead><tbody id="todo"></tbody></table>
       </div>
       <div class="box">
         <h2>Joueurs</h2>
         <p class="note">Crédite quand un pote t'a versé des wikibidous en jeu, débite quand tu le rembourses.</p>
-        <table class="stack"><thead><tr><th>Joueur</th><th>Solde</th><th>Montant</th></tr></thead><tbody id="plist"></tbody></table>
+        <table class="stack"><thead><tr><th>Joueur</th><th>WikiMasters</th><th>Solde</th><th>Montant</th></tr></thead><tbody id="plist"></tbody></table>
       </div>
       <div class="box">
         <h2>Réglages</h2>
@@ -218,7 +219,7 @@ $('#logout').addEventListener('click',async()=>{await sb.auth.signOut();location
 async function load(){
   const [st,p,pl,cf]=await Promise.all([
     sb.rpc('wp_stats'),
-    sb.from('profiles').select('id,pseudo,balance,is_admin'),
+    sb.from('profiles').select('id,pseudo,balance,is_admin,wm_username'),
     sb.from('plays').select('*').order('created_at',{ascending:false}).limit(300),
     sb.from('config').select('*').eq('id',1).maybeSingle()]);
   const err=st.error||p.error||pl.error||cf.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
@@ -252,10 +253,11 @@ function render(){
   const ps=Object.values(profiles).sort((a,b)=>b.balance-a.balance);
   $('#rank').innerHTML=ps.map(p=>'<tr><td>'+esc(p.id===uid?p.pseudo+' (toi)':p.pseudo)+'</td><td class="n">'+fmt(p.balance)+'</td></tr>').join('');
   if(document.activeElement!==$('#ps'))$('#ps').value=me().pseudo||'';
+  if(document.activeElement!==$('#wmName'))$('#wmName').value=me().wm_username||'';
   if(admin()){
     const todo=plays.filter(p=>p.won&&!p.delivered);
     $('#todo').innerHTML=todo.length?todo.map(p=>'<tr><td>'+esc(nm(p.user_id))+'</td><td>'+esc(p.card_name)+'</td><td><button class="btn" data-dlv="'+esc(p.id)+'">Livrée</button></td></tr>').join(''):'<tr><td colspan="3" class="note">Rien à livrer.</td></tr>';
-    $('#plist').innerHTML=ps.map(p=>'<tr><td>'+esc(p.pseudo)+'</td><td class="n">'+fmt(p.balance)+'</td><td><div class="row"><input type="number" min="1" data-amt="'+esc(p.id)+'" aria-label="Montant"><button class="btn" data-cr="'+esc(p.id)+'" data-s="1">+</button><button class="btn" data-cr="'+esc(p.id)+'" data-s="-1">−</button></div></td></tr>').join('');
+    $('#plist').innerHTML=ps.map(p=>'<tr><td>'+esc(p.pseudo)+'</td><td>'+(p.wm_username?esc(p.wm_username):'<span class="note">non renseigné</span>')+'</td><td class="n">'+fmt(p.balance)+'</td><td><div class="row"><input type="number" min="1" data-amt="'+esc(p.id)+'" aria-label="Montant"><button class="btn" data-cr="'+esc(p.id)+'" data-s="1">+</button><button class="btn" data-cr="'+esc(p.id)+'" data-s="-1">−</button></div></td></tr>').join('');
     if(document.activeElement!==$('#sPrice'))$('#sPrice').value=cfg.booster_price;
     if(document.activeElement!==$('#sChance'))$('#sChance').value=Number(cfg.booster_chance);
     if(!$('#oddsBox').contains(document.activeElement))$('#oddsBox').innerHTML=R.map(r=>'<div><label for="od-'+r.k+'">'+r.l+'</label><input id="od-'+r.k+'" data-odd="'+r.k+'" type="number" min="0" step="0.1" value="'+esc(Number((cfg.rarity_odds||{})[r.k]||0))+'"></div>').join('');
@@ -294,6 +296,8 @@ $('#bGo').addEventListener('click',async()=>{
 
 // ---------- Compte ----------
 $('#psForm').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.rpc('set_pseudo',{p:$('#ps').value});toast(error?errMsg(error):'Pseudo enregistré');$('#ps').blur();load()});
+
+$('#wmForm').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.rpc('set_wm_username',{p:$('#wmName').value});toast(error?errMsg(error):'Pseudo WikiMasters enregistré');$('#wmName').blur();load()});
 
 // ---------- Admin ----------
 $('#bmk').href="javascript:(function(){var s=document.createElement('script');s.src='"+SITE+"sync.js?v='+Date.now();document.body.appendChild(s);})();";
@@ -348,6 +352,14 @@ if(syncMode){
     }
     if(d.type==='wp-prices'&&Array.isArray(d.prices)){
       priceQueue=priceQueue.then(async()=>{const{data,error}=await sb.rpc('admin_set_prices',{p:d.prices});if(error)sp('Erreur prix : '+errMsg(error));else pricedTotal+=data})
+    }
+    if(d.type==='wp-get-deliveries'){
+      const{data,error}=await sb.rpc('admin_deliveries');
+      toWM({type:'wp-deliveries',list:error?[]:(data||[]),error:error?errMsg(error):null});
+    }
+    if(d.type==='wp-delivered'&&Array.isArray(d.plays)){
+      for(const id of d.plays)await sb.from('plays').update({delivered:true}).eq('id',id);
+      await load();sp(d.plays.length+' gain(s) marqué(s) comme livré(s).');
     }
     if(d.type==='wp-prices-done'){
       priceQueue=priceQueue.then(async()=>{await sb.rpc('admin_refresh_defaults');await load();sp('Synchro terminée ✓ '+fmt(pricedTotal)+' prix du marché enregistrés. Tu peux fermer cette fenêtre.');toWM({type:'wp-done',remaining:stats.unpriced})})

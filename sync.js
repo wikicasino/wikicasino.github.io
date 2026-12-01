@@ -22,7 +22,7 @@
   title.style.cssText = 'font-weight:700;font-size:16px;margin-bottom:6px';
   var msgEl = document.createElement('div');
   msgEl.style.cssText = 'white-space:pre-line;margin-bottom:10px';
-  msgEl.textContent = "Envoie tes cartes non favorites vers Wikiparis et met à jour les prix du marché (jusqu'à " + PRICE_LIMIT + ' prix par synchro, environ 30 par minute).\nGarde cet onglet ouvert pendant la synchro ; tu peux l’arrêter quand tu veux, les prix déjà récupérés sont gardés.';
+  msgEl.textContent = "Livrer les gains : crée un échange pour chaque gagnant avec ses cartes.\nSynchroniser : envoie tes cartes non favorites vers Wikiparis et met à jour les prix du marché (jusqu'à " + PRICE_LIMIT + ' prix par synchro, environ 30 par minute).\nGarde cet onglet ouvert pendant la synchro ; tu peux l’arrêter quand tu veux, les prix déjà récupérés sont gardés.';
   var bar = document.createElement('div');
   bar.style.cssText = 'height:6px;background:#2c3039;border-radius:3px;overflow:hidden;margin-bottom:10px;display:none';
   var fill = document.createElement('div');
@@ -31,12 +31,14 @@
   var row = document.createElement('div');
   row.style.cssText = 'display:flex;gap:8px';
   var go = document.createElement('button');
-  go.textContent = 'Démarrer';
+  go.textContent = 'Synchroniser';
+  var dl = document.createElement('button');
+  dl.textContent = 'Livrer les gains';
   var stop = document.createElement('button');
   stop.textContent = 'Fermer';
-  [go, stop].forEach(function (b) { b.style.cssText = 'flex:1;min-height:40px;border-radius:8px;border:1px solid #3366cc;font:600 14px system-ui,sans-serif;cursor:pointer;background:#3366cc;color:#fff'; });
+  [go, dl, stop].forEach(function (b) { b.style.cssText = 'flex:1;min-height:40px;border-radius:8px;border:1px solid #3366cc;font:600 14px system-ui,sans-serif;cursor:pointer;background:#3366cc;color:#fff'; });
   stop.style.background = 'transparent';
-  row.appendChild(go); row.appendChild(stop);
+  row.appendChild(go); row.appendChild(dl); row.appendChild(stop);
   box.appendChild(title); box.appendChild(msgEl); box.appendChild(bar); box.appendChild(row);
   document.body.appendChild(box);
 
@@ -186,6 +188,70 @@
         (stoppedBy ? '\nPrix interrompus : ' + stoppedBy : '') +
         (fin && fin.remaining ? '\nCartes encore sans prix : ' + fin.remaining + '.' : ''));
   }
+
+  // ---------- Livraison des gains par échange ----------
+  async function deliver() {
+    running = true; cancelled = false; dl.disabled = true; go.disabled = true; dl.style.opacity = go.style.opacity = '.5';
+    win = window.open(WP_URL, 'wikiparis-sync');
+    if (!win) throw new Error('Fenêtre bloquée : autorise les pop-ups pour wiki-masters.com, puis relance.');
+    msg('Connexion à Wikiparis…');
+    var ready = await waitFor('wp-ready', 300000);
+    if (!ready.admin) throw new Error('Connecte-toi avec le compte admin dans la fenêtre Wikiparis, puis relance.');
+    send({ type: 'wp-get-deliveries' });
+    var res = await waitFor('wp-deliveries', 60000);
+    if (res.error) throw new Error('Wikiparis : ' + res.error);
+    var list = res.list || [];
+    if (!list.length) { msg('Rien à livrer ✓'); return; }
+    msg(list.length + ' carte(s) à livrer. Lecture de tes amis WikiMasters…');
+    var me = await getJSON('/api/my-collection?sort=added&page=0&stats=0');
+    var myId = me.collection && me.collection[0] && me.collection[0].user_id;
+    if (!myId) throw new Error('Impossible de lire ton identifiant WikiMasters.');
+    var fr = await getJSON('/api/friends');
+    var friends = {};
+    (fr.friendships || []).forEach(function (f) {
+      if (f.status && f.status !== 'accepted') return;
+      var other = f.requester_id === myId ? f.addressee : f.requester;
+      if (other && other.username) friends[other.username.toLowerCase()] = other.id;
+    });
+    var groups = {}, problems = [];
+    list.forEach(function (x) {
+      var u = (x.wm_username || '').trim();
+      if (!u) { problems.push(x.winner + ' : pseudo WikiMasters non renseigné'); return; }
+      var rid = friends[u.toLowerCase()];
+      if (!rid) { problems.push(x.winner + ' : « ' + u + ' » n’est pas dans tes amis WikiMasters'); return; }
+      (groups[rid] = groups[rid] || { name: u, items: [], plays: [], seen: {} });
+      var ucid = String(x.wm_id || '').split(':')[0];
+      if (!ucid || groups[rid].seen[ucid]) { problems.push(x.winner + ' : « ' + x.card_name + ' » en double, à livrer à la main'); return; }
+      groups[rid].seen[ucid] = 1;
+      groups[rid].items.push({ user_card_id: ucid, card_id: x.wm_card_id, offered_by: myId });
+      groups[rid].plays.push(x.play_id);
+    });
+    var made = 0, cardsSent = 0;
+    for (var rid in groups) {
+      var g = groups[rid];
+      msg('Création de l’échange pour ' + g.name + ' (' + g.items.length + ' carte(s))…');
+      var r = await fetch('/api/trades', {
+        method: 'POST', credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ recipient_id: rid, items: g.items, initiator_wikibidous: 0, recipient_wikibidous: 0 })
+      });
+      if (r.ok) {
+        made++; cardsSent += g.items.length;
+        send({ type: 'wp-delivered', plays: g.plays });
+      } else {
+        var t = ''; try { var j = await r.json(); t = j.error || j.message || ''; } catch (e) {}
+        problems.push(g.name + ' : échange refusé par WikiMasters' + (t ? ' (' + t + ')' : ' (' + r.status + ')'));
+      }
+      await sleep(800);
+    }
+    msg((made ? made + ' échange(s) créé(s), ' + cardsSent + ' carte(s) envoyée(s) ✓' : 'Aucun échange créé.') +
+        (problems.length ? '\nÀ régler :\n• ' + problems.join('\n• ') : ''));
+  }
+  dl.onclick = function () {
+    deliver().catch(function (err) { msg('⚠ ' + err.message); }).then(function () {
+      running = false; dl.disabled = false; go.disabled = false; dl.style.opacity = go.style.opacity = '1';
+    });
+  };
 
   go.onclick = function () {
     run().catch(function (err) { msg('⚠ ' + err.message); }).then(function () {
