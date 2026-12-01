@@ -8,7 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Crimson+Pro:wght@600;700&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fbfbf9,#121418);--panel:light-dark(#fff,#1b1e24);--ink:light-dark(#16181d,#eceef2);--mut:light-dark(#5d6470,#9aa1ad);--line:light-dark(#dfe1e6,#2c3039);--link:light-dark(#3366cc,#7fa6ff);--felt:light-dark(#1f3b73,#162a52);
---c-commune:#8a919c;--c-peu-commune:#2f9e5b;--c-rare:#2f6fd6;--c-super-rare:#8a3fd1;--c-legendaire:#d69a12}
+--c-commune:#8a919c;--c-peu-commune:#2f9e5b;--c-rare:#2f6fd6;--c-super-rare:#8a3fd1;--c-ultra-rare:#d6336c;--c-legendaire:#d69a12}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
 h1,h2{font-family:"Crimson Pro",Georgia,serif;line-height:1.05;margin:0;text-wrap:balance}
@@ -52,6 +52,7 @@ td.n{text-align:right;white-space:nowrap}
 .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px}
 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:end}.row>*{flex:1 1 120px}
 .note{color:var(--mut);font-size:14px}
+.front .im{height:120px;background:#eef0f3 center/cover no-repeat}.mini .im{height:90px;border-radius:8px;background:#eef0f3 center/cover no-repeat}.list{display:flex;flex-direction:column;gap:6px;max-height:260px;overflow:auto}.list button{text-align:left;background:#fff;color:#16181d;border:0;border-radius:8px;padding:8px 10px;min-height:40px;cursor:pointer;font:inherit}.list button[aria-pressed=true]{outline:3px solid #7fa6ff}.pager{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:16px}.odds{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .login{max-width:420px;margin:8vh auto;display:flex;flex-direction:column;gap:14px;padding:0 16px}
 #toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:10px;font-weight:500;opacity:0;pointer-events:none;transition:opacity .25s;max-width:90vw}
 #toast.on{opacity:1}
@@ -90,6 +91,7 @@ td.n{text-align:right;white-space:nowrap}
   <button data-v="admin" hidden id="navAdmin">Admin</button>
 </nav>
 <main>
+  <p class="band note" id="syncPanel" hidden></p>
   <section class="band" data-p="booster" hidden>
     <div class="stage">
       <div class="slot"><div class="card3" id="c1"><div class="face back">W</div><div class="face front" id="f1"></div></div></div>
@@ -108,7 +110,8 @@ td.n{text-align:right;white-space:nowrap}
       <div class="ctrl">
         <h2>Vise une carte précise</h2>
         <p>Ta chance de gagner = ta mise ÷ la valeur de la carte. Miser la valeur entière = 100 %.</p>
-        <div><label for="pCard">Carte</label><select id="pCard"></select></div>
+        <div><label for="pSearch">Chercher une carte en jeu</label><input id="pSearch" type="search" placeholder="Nom de la carte…" autocomplete="off"></div>
+        <div class="list" id="pList"></div>
         <div><label for="pStake">Mise (wikibidous)</label><input id="pStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
         <div class="res" id="pOdds"></div>
         <button class="big" id="pGo">Parier</button>
@@ -120,7 +123,9 @@ td.n{text-align:right;white-space:nowrap}
   <section class="band" data-p="collection" hidden>
     <h2>Collection en jeu</h2>
     <p class="note" id="colInfo"></p>
+    <div class="row" style="margin-bottom:14px"><div><label for="cSearch">Recherche</label><input id="cSearch" type="search" placeholder="Nom de la carte…"></div><div><label for="cRar">Rareté</label><select id="cRar"><option value="">Toutes</option><option value="legendaire">Légendaire</option><option value="ultra-rare">Ultra rare</option><option value="super-rare">Super rare</option><option value="rare">Rare</option><option value="peu-commune">Peu commune</option><option value="commune">Commune</option></select></div><div><label for="cStatus">Statut</label><select id="cStatus"><option value="dispo">En jeu</option><option value="gagnee">Déjà gagnées</option></select></div></div>
     <div class="grid" id="colGrid"></div>
+    <div class="pager"><button class="btn" id="cPrev">← Précédent</button><span id="cPage" class="note"></span><button class="btn" id="cNext">Suivant →</button></div>
   </section>
 
   <section class="band" data-p="historique" hidden>
@@ -161,14 +166,22 @@ td.n{text-align:right;white-space:nowrap}
           <div><label for="sPrice">Prix du booster</label><input id="sPrice" type="number" min="1"></div>
           <div><label for="sChance">Chance d'avoir une carte (%)</label><input id="sChance" type="number" min="1" max="100"></div>
         </div>
-        <p class="note">Rareté dans un booster gagnant : commune 40, peu commune 25, rare 18, super rare 12, légendaire 5 (poids relatifs).</p>
+        <p class="note" style="margin-bottom:4px">Cotes par rareté dans un booster gagnant (%)</p>
+        <div class="odds" id="oddsBox"></div>
+        <p class="note" id="evInfo"></p>
         <button class="btn pri" id="sSave">Enregistrer</button>
+      </div>
+      <div class="box">
+        <h2>Synchro WikiMasters</h2>
+        <p class="note">Glisse ce bouton dans ta barre de favoris, puis clique dessus quand tu es sur wiki-masters.com : tes cartes non favorites sont ajoutées, celles que tu n'as plus sont retirées, et les prix du marché se mettent à jour.</p>
+        <p><a class="btn pri" id="bmk" href="#">Synchro Wikiparis</a></p>
+        <p class="note" id="syncInfo"></p>
       </div>
       <div class="box">
         <h2>Importer des cartes</h2>
         <label for="imp">Une carte par ligne : nom ; rareté ; valeur</label>
         <textarea id="imp" rows="6" placeholder="Gare de Châtelet – Les Halles ; rare ; 300&#10;Loutre d'Europe ; peu commune ; 80"></textarea>
-        <p class="note">Raretés acceptées : commune, peu commune, rare, super rare, légendaire.</p>
+        <p class="note">Raretés acceptées : commune, peu commune, rare, super rare, ultra rare, légendaire.</p>
         <button class="btn pri" id="impGo">Importer</button>
       </div>
     </div>
@@ -183,26 +196,29 @@ td.n{text-align:right;white-space:nowrap}
 {
 const SUPABASE_URL = 'https://chbsysmrjuyvjqtkthca.supabase.co';
 const SUPABASE_KEY = window.WIKIPARIS_KEY; // défini dans config.js (clé publishable, jamais la clé secret)
+const SITE = 'https://julesdev3001.github.io/wikiparis/';
+const WM_ORIGINS = ['https://www.wiki-masters.com','https://wiki-masters.com'];
 
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const R=[{k:'commune',l:'Commune'},{k:'peu-commune',l:'Peu commune'},{k:'rare',l:'Rare'},{k:'super-rare',l:'Super rare'},{k:'legendaire',l:'Légendaire'}];
+const R=[{k:'legendaire',l:'Légendaire'},{k:'ultra-rare',l:'Ultra rare'},{k:'super-rare',l:'Super rare'},{k:'rare',l:'Rare'},{k:'peu-commune',l:'Peu commune'},{k:'commune',l:'Commune'}];
 const RL=Object.fromEntries(R.map(r=>[r.k,r]));
-const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim().replace(/\s+/g,'-');
-const rkey=s=>{const n=norm(s);return RL[n]?n:(n.startsWith('leg')?'legendaire':n.startsWith('super')?'super-rare':n.startsWith('peu')?'peu-commune':n.startsWith('rare')?'rare':'commune')};
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().replace(/\s+/g,'-');
+const rkey=s=>{const n=norm(s);return RL[n]?n:(n.startsWith('leg')?'legendaire':n.startsWith('ultra')?'ultra-rare':n.startsWith('super')?'super-rare':n.startsWith('peu')?'peu-commune':n.startsWith('rare')?'rare':'commune')};
 const rc=k=>'var(--c-'+(RL[k]?k:'commune')+')';
 const fmt=n=>Number(n||0).toLocaleString('fr-FR');
+const img=u=>(typeof u==='string'&&u.startsWith('https://'))?'background-image:url("'+u.replace(/["\\()]/g,'')+'")':'';
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>t.classList.remove('on'),3500)};
 const errMsg=e=>e?.message||'Erreur inconnue';
+const like=q=>'%'+String(q).replace(/[%_,()]/g,' ').trim()+'%';
 
 const sb=window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
-let uid=null,cards=[],profiles={},plays=[],cfg={booster_price:100,booster_chance:35},busy=false,view='booster',channel=null;
+let uid=null,profiles={},plays=[],stats={by_rarity:{},dispo:0,won:0,unpriced:0},cfg={booster_price:100,booster_chance:35,rarity_odds:{}},busy=false,view='booster',channel=null,pick=null,cPage=0;
 const me=()=>profiles[uid]||{};
 const admin=()=>!!me().is_admin;
 const nm=id=>id===uid?'Toi':(profiles[id]?.pseudo||'Un pote');
-const dispo=()=>cards.filter(c=>c.status==='dispo');
 
-function show(v){if(v==='admin'&&!admin())v='booster';view=v;for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v)}
+function show(v){if(v==='admin'&&!admin())v='booster';view=v;for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v);if(v==='collection')loadCol();if(v==='pari')search()}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)}});
 
 // ---------- Connexion ----------
@@ -217,43 +233,39 @@ $('#logout').addEventListener('click',async()=>{await sb.auth.signOut();location
 
 // ---------- Données ----------
 async function load(){
-  const [c,p,pl,cf]=await Promise.all([
-    sb.from('cards').select('*').order('value',{ascending:false}),
+  const [st,p,pl,cf]=await Promise.all([
+    sb.rpc('wp_stats'),
     sb.from('profiles').select('id,pseudo,balance,is_admin'),
     sb.from('plays').select('*').order('created_at',{ascending:false}).limit(300),
     sb.from('config').select('*').eq('id',1).maybeSingle()]);
-  const err=c.error||p.error||pl.error||cf.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
-  cards=c.data;profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;
+  const err=st.error||p.error||pl.error||cf.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
+  stats=st.data||stats;profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;
   $('#navAdmin').hidden=!admin();render();
 }
-let lt=null;const reload=()=>{clearTimeout(lt);lt=setTimeout(load,300)};
+let lt=null;const reload=()=>{clearTimeout(lt);lt=setTimeout(load,500)};
 function live(){
   channel=sb.channel('wikiparis');
-  for(const t of ['cards','profiles','plays','config'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},reload);
+  for(const t of ['profiles','plays','config'])channel.on('postgres_changes',{event:'*',schema:'public',table:t},reload);
   channel.subscribe();
-  setInterval(load,30000); // filet de sécurité si le temps réel coupe
+  setInterval(load,30000);
 }
 
 // ---------- Affichage ----------
 function face(el,c){
   if(!c){el.style.setProperty('--rc','#8a919c');el.innerHTML='<div class="rb">Raté</div><div class="nm">Rien cette fois</div><div class="vl">Retente ta chance</div>';return}
   el.style.setProperty('--rc',rc(c.rarity));
-  el.innerHTML='<div class="rb">'+esc(RL[c.rarity]?.l||'Commune')+'</div><div class="nm">'+esc(c.name)+'</div><div class="vl">Valeur '+fmt(c.value)+' wikibidous</div>';
+  el.innerHTML='<div class="rb">'+esc(RL[c.rarity]?.l||'Commune')+'</div>'+(img(c.image_url)?'<div class="im" style=\''+img(c.image_url)+'\'></div>':'')+'<div class="nm">'+esc(c.name)+'</div><div class="vl">Valeur '+fmt(c.value)+' wikibidous</div>';
 }
 async function reveal(n,c){const k=$('#c'+n);k.classList.remove('flip');await new Promise(r=>setTimeout(r,250));face($('#f'+n),c);k.classList.add('flip')}
+function oddsShown(){const br=stats.by_rarity||{},o=cfg.rarity_odds||{};const av=R.filter(r=>br[r.k]&&Number(o[r.k])>0);const tot=av.reduce((a,r)=>a+Number(o[r.k]),0);return {av,tot,o,br}}
 
 function render(){
   $('#bal').textContent=fmt(me().balance);
-  const d=dispo();
-  $('#bInfo').textContent=fmt(cfg.booster_price)+" wikibidous le booster · "+Number(cfg.booster_chance)+" % de chance d'obtenir une carte · "+d.length+' carte'+(d.length>1?'s':'')+' en jeu';
-  $('#bGo').disabled=busy||!d.length||(me().balance||0)<cfg.booster_price;
-  const sel=$('#pCard'),cur=sel.value;
-  sel.innerHTML=d.length?d.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+' — '+esc(RL[c.rarity]?.l)+' — '+fmt(c.value)+'</option>').join(''):'<option value="">Aucune carte en jeu</option>';
-  if(d.some(c=>String(c.id)===cur))sel.value=cur;
+  const {av,tot,o,br}=oddsShown();
+  $('#bInfo').textContent=fmt(cfg.booster_price)+" wikibidous le booster · "+Number(cfg.booster_chance)+" % de chance d'obtenir une carte · "+fmt(stats.dispo)+' cartes en jeu'+(tot?' · '+av.map(r=>r.l+' '+(Number(o[r.k])/tot*100).toFixed(1).replace('.',',')+' %').join(', '):'');
+  $('#bGo').disabled=busy||!stats.dispo||(me().balance||0)<cfg.booster_price;
   odds();
-  const won=cards.length-d.length;
-  $('#colInfo').textContent=cards.length?cards.length+' cartes, '+won+' déjà gagnée'+(won>1?'s':'')+'.':"Aucune carte importée pour l'instant.";
-  $('#colGrid').innerHTML=cards.map(c=>'<div class="mini '+(c.status==='gagnee'?'won':'')+'" style="--rc:'+rc(c.rarity)+'"><span class="tag">'+esc(RL[c.rarity]?.l)+'</span><b>'+esc(c.name)+'</b><small>'+fmt(c.value)+' wikibidous</small><small>'+(c.status==='gagnee'?'Gagnée par '+esc(nm(c.winner)):'En jeu')+'</small>'+(admin()?'<button class="btn" data-del="'+esc(c.id)+'">Retirer</button>':'')+'</div>').join('');
+  $('#colInfo').textContent=stats.dispo?fmt(stats.dispo)+' cartes en jeu, '+fmt(stats.won)+' déjà gagnée'+(stats.won>1?'s':'')+'.':"Aucune carte en jeu pour l'instant.";
   $('#hist').innerHTML=plays.length?plays.slice(0,80).map(p=>'<tr><td>'+esc(nm(p.user_id))+'</td><td>'+(p.mode==='pari'?'Pari ciblé':'Booster')+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+(p.won?'<b>'+esc(p.card_name)+'</b>':(p.mode==='pari'?'Perdu ('+esc(p.card_name)+')':'Booster vide'))+'</td><td>'+(p.won?(p.delivered?'Livrée':'En attente'):'')+'</td></tr>').join(''):"<tr><td colspan='5' class='note'>Personne n'a encore joué.</td></tr>";
   const ps=Object.values(profiles).sort((a,b)=>b.balance-a.balance);
   $('#rank').innerHTML=ps.map(p=>'<tr><td>'+esc(p.id===uid?p.pseudo+' (toi)':p.pseudo)+'</td><td class="n">'+fmt(p.balance)+'</td></tr>').join('');
@@ -264,16 +276,47 @@ function render(){
     $('#plist').innerHTML=ps.map(p=>'<tr><td>'+esc(p.pseudo)+'</td><td class="n">'+fmt(p.balance)+'</td><td><div class="row"><input type="number" min="1" data-amt="'+esc(p.id)+'" aria-label="Montant"><button class="btn" data-cr="'+esc(p.id)+'" data-s="1">+</button><button class="btn" data-cr="'+esc(p.id)+'" data-s="-1">−</button></div></td></tr>').join('');
     if(document.activeElement!==$('#sPrice'))$('#sPrice').value=cfg.booster_price;
     if(document.activeElement!==$('#sChance'))$('#sChance').value=Number(cfg.booster_chance);
+    if(!$('#oddsBox').contains(document.activeElement))$('#oddsBox').innerHTML=R.map(r=>'<div><label for="od-'+r.k+'">'+r.l+'</label><input id="od-'+r.k+'" data-odd="'+r.k+'" type="number" min="0" step="0.1" value="'+esc(Number((cfg.rarity_odds||{})[r.k]||0))+'"></div>').join('');
+    const ev=tot?Number(cfg.booster_chance)/100*av.reduce((a,r)=>a+Number(o[r.k])/tot*Number(br[r.k].avg||0),0):0;
+    $('#evInfo').textContent='Valeur moyenne gagnée par booster : '+fmt(Math.round(ev))+' W (prix actuel '+fmt(cfg.booster_price)+' W'+(ev>cfg.booster_price?' : tu perds en moyenne, augmente le prix ou baisse les cotes':'')+').';
+    const ls=cfg.last_sync;
+    $('#syncInfo').textContent=(ls?'Dernière synchro : '+new Date(ls.at).toLocaleString('fr-FR')+' · '+fmt(ls.removed)+' retirées · ':'Jamais synchronisé · ')+fmt(stats.unpriced)+' cartes encore sans prix du marché.';
   }
 }
 function odds(){
-  const c=cards.find(x=>String(x.id)===$('#pCard').value),s=Math.floor(Number($('#pStake').value)||0);
-  if(!c){$('#pOdds').textContent='';$('#pGo').disabled=true;return}
+  const c=pick,s=Math.floor(Number($('#pStake').value)||0);
+  if(!c){$('#pOdds').textContent='Choisis une carte dans la liste.';$('#pGo').disabled=true;return}
   const st=Math.min(s,c.value);
-  $('#pOdds').textContent=st>0?(st/c.value*100).toFixed(1).replace('.',',')+' % de chance':'';
+  $('#pOdds').textContent=esc(c.name).length?c.name+' ('+fmt(c.value)+' W) : '+(st>0?(st/c.value*100).toFixed(1).replace('.',',')+' % de chance':'mise invalide'):'';
   $('#pGo').disabled=busy||st<1||st>(me().balance||0);
 }
-$('#pCard').addEventListener('change',odds);$('#pStake').addEventListener('input',odds);
+$('#pStake').addEventListener('input',odds);
+let sq=0,st2=null;
+async function search(){
+  const q=$('#pSearch').value.trim(),n=++sq;
+  let r=sb.from('cards').select('id,name,rarity,value,image_url').eq('status','dispo');
+  if(q)r=r.ilike('name',like(q));
+  const{data,error}=await r.order('value',{ascending:false}).limit(25);
+  if(n!==sq)return;if(error)return toast(errMsg(error));
+  $('#pList').innerHTML=data.length?data.map(c=>'<button type="button" data-pick=\''+esc(JSON.stringify(c))+'\' aria-pressed="'+(pick&&pick.id===c.id)+'"><b>'+esc(c.name)+'</b> · '+esc(RL[c.rarity]?.l)+' · '+fmt(c.value)+' W</button>').join(''):'<p class="note">Aucune carte trouvée.</p>';
+}
+$('#pSearch').addEventListener('input',()=>{clearTimeout(st2);st2=setTimeout(search,250)});
+$('#pList').addEventListener('click',e=>{const b=e.target.closest('[data-pick]');if(!b)return;pick=JSON.parse(b.dataset.pick);for(const x of $('#pList').querySelectorAll('button'))x.setAttribute('aria-pressed',x===b);odds()});
+const PER=48;let cq=0,ct=null;
+async function loadCol(){
+  const n=++cq,q=$('#cSearch').value.trim(),ra=$('#cRar').value,stt=$('#cStatus').value;
+  let r=sb.from('cards').select('id,name,rarity,value,image_url,status,winner',{count:'exact'}).eq('status',stt);
+  if(q)r=r.ilike('name',like(q));if(ra)r=r.eq('rarity',ra);
+  const{data,error,count}=await r.order('value',{ascending:false}).order('id').range(cPage*PER,cPage*PER+PER-1);
+  if(n!==cq)return;if(error)return toast(errMsg(error));
+  const pages=Math.max(1,Math.ceil((count||0)/PER));
+  $('#cPage').textContent='Page '+(cPage+1)+' / '+pages+' · '+fmt(count)+' cartes';
+  $('#cPrev').disabled=cPage<=0;$('#cNext').disabled=cPage>=pages-1;
+  $('#colGrid').innerHTML=data.length?data.map(c=>'<div class="mini '+(c.status==='gagnee'?'won':'')+'" style="--rc:'+rc(c.rarity)+'">'+(img(c.image_url)?'<div class="im" style=\''+img(c.image_url)+'\'></div>':'')+'<span class="tag">'+esc(RL[c.rarity]?.l)+'</span><b>'+esc(c.name)+'</b><small>'+fmt(c.value)+' wikibidous</small><small>'+(c.status==='gagnee'?'Gagnée par '+esc(nm(c.winner)):'En jeu')+'</small>'+(admin()?'<button class="btn" data-del="'+esc(c.id)+'">Retirer</button>':'')+'</div>').join(''):'<p class="note">Aucune carte.</p>';
+}
+$('#cSearch').addEventListener('input',()=>{cPage=0;clearTimeout(ct);ct=setTimeout(loadCol,250)});
+$('#cRar').addEventListener('change',()=>{cPage=0;loadCol()});$('#cStatus').addEventListener('change',()=>{cPage=0;loadCol()});
+$('#cPrev').addEventListener('click',()=>{if(cPage>0){cPage--;loadCol()}});$('#cNext').addEventListener('click',()=>{cPage++;loadCol()});
 
 // ---------- Jeux (le serveur décide) ----------
 $('#bGo').addEventListener('click',async()=>{
@@ -286,24 +329,26 @@ $('#bGo').addEventListener('click',async()=>{
   load();
 });
 $('#pGo').addEventListener('click',async()=>{
-  const id=Number($('#pCard').value),st=Math.floor(Number($('#pStake').value)||0);
-  if(busy||!id||st<1)return;busy=true;render();$('#pRes').textContent='';
-  const{data,error}=await sb.rpc('place_bet',{p_card:id,p_stake:st});
+  const st=Math.floor(Number($('#pStake').value)||0);
+  if(busy||!pick||st<1)return;busy=true;render();$('#pRes').textContent='';
+  const c=pick;const{data,error}=await sb.rpc('place_bet',{p_card:c.id,p_stake:st});
   busy=false;
   if(error){toast(errMsg(error));render();return}
-  await reveal(2,data.won?data:null);
+  await reveal(2,data.won?Object.assign({},data,{image_url:c.image_url}):null);
   $('#pRes').textContent=data.won?'Gagné ! « '+data.name+' » est à toi.':'Perdu ('+fmt(data.stake)+' misés).';
-  load();
+  if(data.won)pick=null;load();search();
 });
 
 // ---------- Compte ----------
 $('#psForm').addEventListener('submit',async e=>{e.preventDefault();const{error}=await sb.rpc('set_pseudo',{p:$('#ps').value});toast(error?errMsg(error):'Pseudo enregistré');$('#ps').blur();load()});
 
 // ---------- Admin ----------
+$('#bmk').href="javascript:(function(){var s=document.createElement('script');s.src='"+SITE+"sync.js?v='+Date.now();document.body.appendChild(s);})();";
+$('#bmk').addEventListener('click',e=>{e.preventDefault();toast('Glisse ce bouton dans ta barre de favoris, puis utilise-le sur wiki-masters.com.')});
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button');if(!t||!admin())return;
   let r=null;
-  if(t.dataset.del)r=await sb.from('cards').delete().eq('id',t.dataset.del);
+  if(t.dataset.del){r=await sb.from('cards').delete().eq('id',t.dataset.del);if(!r.error)loadCol()}
   if(t.dataset.dlv)r=await sb.from('plays').update({delivered:true}).eq('id',t.dataset.dlv);
   if(t.dataset.cr){const id=t.dataset.cr,inp=document.querySelector('[data-amt="'+CSS.escape(id)+'"]'),a=Math.floor(Number(inp?.value)||0);
     if(a<1)return toast('Indique un montant');
@@ -312,8 +357,9 @@ document.addEventListener('click',async e=>{
 });
 $('#sSave').addEventListener('click',async()=>{
   const p=Math.max(1,Math.floor(Number($('#sPrice').value)||0)),c=Math.min(100,Math.max(1,Number($('#sChance').value)||0));
-  const{error}=await sb.from('config').update({booster_price:p,booster_chance:c}).eq('id',1);
-  toast(error?errMsg(error):'Réglages enregistrés');load();
+  const od={};for(const i of document.querySelectorAll('[data-odd]'))od[i.dataset.odd]=Math.max(0,Number(i.value)||0);
+  const{error}=await sb.from('config').update({booster_price:p,booster_chance:c,rarity_odds:od}).eq('id',1);
+  toast(error?errMsg(error):'Réglages enregistrés');$('#sSave').focus();load();
 });
 $('#impGo').addEventListener('click',async()=>{
   const rows=$('#imp').value.split('\n').map(l=>l.trim()).filter(Boolean).map(l=>{const[name,r,v]=l.split(/[;\t]/).map(x=>(x||'').trim());
@@ -324,6 +370,40 @@ $('#impGo').addEventListener('click',async()=>{
   $('#imp').value='';toast(rows.length+' carte'+(rows.length>1?'s':'')+' importée'+(rows.length>1?'s':''));load();
 });
 
+// ---------- Synchro WikiMasters (fenêtre ouverte par le favori) ----------
+const syncMode=location.hash==='#sync'&&!!window.opener;
+let wmOrigin=null,priceQueue=Promise.resolve(),pricedTotal=0;
+function sp(t){$('#syncPanel').hidden=false;$('#syncPanel').textContent=t;if(wmOrigin)window.opener.postMessage({type:'wp-status',text:t},wmOrigin)}
+function toWM(o){if(window.opener&&wmOrigin)window.opener.postMessage(o,wmOrigin)}
+if(syncMode){
+  window.addEventListener('message',async e=>{
+    if(!WM_ORIGINS.includes(e.origin)||!e.data||typeof e.data!=='object'||!admin())return;
+    wmOrigin=e.origin;const d=e.data;
+    if(d.type==='wp-cards'&&Array.isArray(d.cards)){
+      try{
+        const run=crypto.randomUUID(),cs=d.cards;let added=0,updated=0;
+        for(let i=0;i<cs.length;i+=1000){
+          sp('Wikiparis enregistre les cartes… '+fmt(Math.min(i+1000,cs.length))+' / '+fmt(cs.length));
+          const{data,error}=await sb.rpc('admin_sync_chunk',{p_run:run,p_cards:cs.slice(i,i+1000)});
+          if(error)throw error;added+=data.added;updated+=data.updated;
+        }
+        const fin=await sb.rpc('admin_sync_finish',{p_run:run,p_seen:cs.length});if(fin.error)throw fin.error;
+        const need=await sb.rpc('wp_need_prices',{p_limit:3000});if(need.error)throw need.error;
+        sp('Cartes à jour : +'+fmt(added)+' ajoutées, '+fmt(fin.data.removed)+' retirées. Récupération des prix du marché…');
+        toWM({type:'wp-synced',added,updated,removed:fin.data.removed,needPrices:need.data||[]});
+      }catch(err){toWM({type:'wp-synced',error:'Wikiparis : '+errMsg(err)});sp('Erreur : '+errMsg(err))}
+    }
+    if(d.type==='wp-prices'&&Array.isArray(d.prices)){
+      priceQueue=priceQueue.then(async()=>{const{data,error}=await sb.rpc('admin_set_prices',{p:d.prices});if(error)sp('Erreur prix : '+errMsg(error));else pricedTotal+=data})
+    }
+    if(d.type==='wp-prices-done'){
+      priceQueue=priceQueue.then(async()=>{await sb.rpc('admin_refresh_defaults');await load();sp('Synchro terminée ✓ '+fmt(pricedTotal)+' prix du marché enregistrés. Tu peux fermer cette fenêtre.');toWM({type:'wp-done',remaining:stats.unpriced})})
+    }
+  });
+}
+function announce(){if(!syncMode)return;for(const o of WM_ORIGINS)try{window.opener.postMessage({type:'wp-ready',admin:admin()},o)}catch(e){}
+  sp(admin()?'Fenêtre de synchro prête : garde-la ouverte.':'Connecte-toi avec le compte admin pour synchroniser.')}
+
 // ---------- Démarrage ----------
 async function start(session){
   if(!session){$('#login').hidden=false;$('#app').hidden=true;$('#balBox').hidden=true;return}
@@ -331,8 +411,9 @@ async function start(session){
   uid=session.user.id;
   $('#login').hidden=true;$('#app').hidden=false;$('#balBox').hidden=false;
   await load();
-  const h=location.hash.slice(1);show(['booster','pari','collection','historique','compte','admin'].includes(h)?h:'booster');
+  const h=location.hash.slice(1);show(['booster','pari','collection','historique','compte','admin'].includes(h)?h:(syncMode?'admin':'booster'));
   if(!channel)live();
+  announce();
 }
 sb.auth.getSession().then(({data})=>start(data.session));
 sb.auth.onAuthStateChange((_e,session)=>{if(session)start(session)});
