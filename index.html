@@ -68,6 +68,14 @@ td.n{text-align:right;white-space:nowrap}
 .slotc{flex:none;width:76px;height:108px;border:2px dashed rgba(242,232,208,.28);border-radius:9px}.slotc+.slotc{margin-left:10px}
 .card.deal{animation:deal .32s ease-out both}
 @keyframes deal{from{transform:translate(30px,-26px) rotate(8deg);opacity:0}}
+.kGrid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;width:100%;max-width:470px}
+.kn{aspect-ratio:1;border-radius:50%;border:1px solid rgba(242,232,208,.3);background:rgba(0,0,0,.18);color:var(--ivory);font:600 14px Jost,sans-serif;cursor:pointer;padding:0;min-width:0}
+.kn:hover{border-color:var(--brass-hi)}.kn:focus-visible{outline:3px solid var(--brass-hi);outline-offset:1px}
+.kn.on{background:var(--ivory);color:#1b1206;border-color:var(--ivory)}
+.kn.drawn{background:var(--wood);border-color:var(--brass);color:var(--brass-hi)}
+.kn.hit{background:linear-gradient(180deg,var(--brass-hi),#b8892f);color:#1b1206;border-color:var(--brass-hi);box-shadow:0 0 0 3px rgba(232,200,114,.35)}
+.kPay{font-size:14px;color:#cfe0cf;margin:0}.kPay b{color:var(--brass-hi)}
+@media(max-width:520px){.kGrid{gap:3px}.kn{font-size:12px}}
 .bjActs{display:flex;gap:8px;flex-wrap:wrap}.bjActs .big{flex:1 1 30%;padding-inline:12px}
 .big.alt{background:transparent;color:var(--ivory);box-shadow:inset 0 0 0 2px var(--brass-hi)}
 @media(max-width:520px){.card,.slotc{width:62px;height:90px}.card .mid{font-size:30px}.card .tl{font-size:15px}.cards{min-height:94px}}
@@ -130,6 +138,7 @@ dialog.placard p{margin:0 0 12px}
 <nav id="nav">
   <button data-v="roue">Roue</button>
   <button data-v="blackjack">Blackjack</button>
+  <button data-v="keno">Keno</button>
   <button data-v="historique">Historique</button>
   <button data-v="compte">Compte</button>
   <button data-v="admin" hidden id="navAdmin">Admin</button>
@@ -162,6 +171,21 @@ dialog.placard p{margin:0 0 12px}
           <button class="big" id="bjDeal">Distribuer</button></div>
         <div class="bjActs" id="bjActs" hidden><button class="big" id="bjHit">Tirer</button><button class="big alt" id="bjStand">Rester</button><button class="big alt" id="bjDouble">Doubler</button></div>
         <div class="res" id="bjRes"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="band" data-p="keno" hidden>
+    <div class="stage">
+      <div class="slot"><div class="kGrid" id="kGrid" role="group" aria-label="Numéros de 1 à 80"></div></div>
+      <div class="ctrl">
+        <h2>Keno</h2>
+        <p id="kInfo"></p>
+        <p class="kPay" id="kPay"></p>
+        <div class="row"><button class="btn" id="kAuto" type="button">Au hasard</button><button class="btn" id="kClear" type="button">Effacer</button></div>
+        <div><label for="kStake">Mise (wikibidous)</label><input id="kStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
+        <button class="big" id="kGo">Jouer</button>
+        <div class="res" id="kRes" aria-live="polite"></div>
       </div>
     </div>
   </section>
@@ -228,6 +252,9 @@ dialog.placard p{margin:0 0 12px}
         <div class="row"><div><label for="sBj">État</label><select id="sBj"><option value="1">Ouvert</option><option value="0">Fermé</option></select></div><div><label for="sBjMax">Mise maximum</label><input id="sBjMax" type="number" min="1" step="1"></div><div><label for="sBjNat">Blackjack payé</label><select id="sBjNat"><option value="1.2">6 pour 5</option><option value="1.5">3 pour 2</option></select></div></div>
         <div class="row" style="margin-top:8px"><div><label for="sBj22">Croupier à 22</label><select id="sBj22"><option value="1">Égalité</option><option value="0">Le joueur gagne</option></select></div><div><label for="sBjH17">17 souple (As + 6)</label><select id="sBjH17"><option value="1">Le croupier tire</option><option value="0">Le croupier reste</option></select></div><div><label for="sBjDbl">Doubler</label><select id="sBjDbl"><option value="1">Sur 10 ou 11</option><option value="0">Sur toutes les mains</option></select></div></div>
         <p class="note" id="bjEdge"></p>
+        <h3>Keno</h3>
+        <div class="row"><div><label for="sKeno">État</label><select id="sKeno"><option value="1">Ouvert</option><option value="0">Fermé</option></select></div><div><label for="sKenoMax">Mise maximum</label><input id="sKenoMax" type="number" min="1" step="1"></div></div>
+        <p class="note">Le keno rend environ 75 % des mises aux joueurs : tu gardes environ 25 %.</p>
         <p><button class="btn pri" id="sSave">Enregistrer</button></p>
         <p class="note" id="wheelInfo"></p>
         <h3>Chances des gros gains</h3>
@@ -292,7 +319,7 @@ const nm=id=>id===uid?'Toi':(profiles[id]?.pseudo||'Un pote');
 let histView='recent',topPlays=null;
 const when=d=>new Date(d).toLocaleString('fr-FR',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 async function loadTop(){
-  const{data,error}=await sb.from('plays').select('user_id,cost,payout,card_name,created_at').in('mode',['roue','blackjack']).order('payout',{ascending:false,nullsFirst:false}).limit(60);
+  const{data,error}=await sb.from('plays').select('user_id,cost,payout,card_name,created_at').in('mode',['roue','blackjack','keno']).order('payout',{ascending:false,nullsFirst:false}).limit(60);
   if(error){toast('Chargement impossible : '+errMsg(error));return}
   topPlays=data.filter(p=>(p.payout||0)>p.cost).sort((a,b)=>(b.payout-b.cost)-(a.payout-a.cost)||new Date(b.created_at)-new Date(a.created_at)).slice(0,20);renderTop();
 }
@@ -353,8 +380,8 @@ $('#logout').addEventListener('click',async()=>{await sb.auth.signOut();location
 async function load(){
   const [p,pl,cf,wd]=await Promise.all([
     sb.from('profiles').select('id,pseudo,balance,is_admin,wm_username,status,status_note'),
-    sb.from('plays').select('user_id,mode,cost,payout,card_name,created_at').in('mode',['roue','blackjack']).order('created_at',{ascending:false}).limit(300),
-    sb.from('config').select('wheel_on,wheel_max_bet,welcome_bonus,wheel_odds,bj_on,bj_max_bet,bj_natural,bj_h17,bj_push22,bj_double_1011').eq('id',1).maybeSingle(),
+    sb.from('plays').select('user_id,mode,cost,payout,card_name,created_at').in('mode',['roue','blackjack','keno']).order('created_at',{ascending:false}).limit(300),
+    sb.from('config').select('wheel_on,wheel_max_bet,welcome_bonus,wheel_odds,bj_on,bj_max_bet,bj_natural,bj_h17,bj_push22,bj_double_1011,keno_on,keno_max_bet,keno_pay').eq('id',1).maybeSingle(),
     sb.from('withdrawals').select('*').order('created_at',{ascending:false}).limit(50)]);
   const err=p.error||pl.error||cf.error||wd.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
   profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;myWd=wd.data.filter(w=>w.user_id===uid);drawWheel();
@@ -369,7 +396,7 @@ async function loadAdmin(){
 const sg=n=>(n>0?'+':n<0?'−':'')+fmt(Math.abs(n));
 function renderAdmin(){
   if(stats){const t=stats.totals,real=t.deposits-t.withdrawals-t.pending_wd-t.balances;
-    const k=[['main',sg(real)+' W','Bénéfice réel'],['',sg(t.stakes-t.payouts)+' W','Bénéfice des jeux : roue '+sg(t.wheel_profit??(t.stakes-t.payouts))+', blackjack '+sg(t.bj_profit??0)+' ('+fmt(t.spins)+' parties)'],['',fmt(t.deposits)+' W','Reçu en dépôts'],['',fmt(t.withdrawals)+' W','Envoyé en retraits'],['',fmt(t.balances+t.pending_wd)+' W','Dû aux joueurs'],['',fmt(t.bonuses)+' W','Bonus offerts']];
+    const k=[['main',sg(real)+' W','Bénéfice réel'],['',sg(t.stakes-t.payouts)+' W','Bénéfice des jeux : roue '+sg(t.wheel_profit??(t.stakes-t.payouts))+', blackjack '+sg(t.bj_profit??0)+', keno '+sg(t.keno_profit??0)+' ('+fmt(t.spins)+' parties)'],['',fmt(t.deposits)+' W','Reçu en dépôts'],['',fmt(t.withdrawals)+' W','Envoyé en retraits'],['',fmt(t.balances+t.pending_wd)+' W','Dû aux joueurs'],['',fmt(t.bonuses)+' W','Bonus offerts']];
     $('#kpis').innerHTML=k.map(x=>'<div class="kpi '+x[0]+'"><b>'+esc(x[1])+'</b><span>'+esc(x[2])+'</span></div>').join('');
     $('#pDays').innerHTML=stats.days.length?stats.days.map(d=>'<tr><td>'+esc(new Date(d.day+'T12:00:00').toLocaleDateString('fr-FR',{weekday:'short',day:'numeric',month:'short'}))+'</td><td class="n">'+fmt(d.spins)+'</td><td class="n">'+fmt(d.stakes)+'</td><td class="n">'+fmt(d.payouts)+'</td><td class="n">'+sg(d.profit)+'</td></tr>').join(''):'<tr><td colspan="5" class="note">Aucun lancer sur la période.</td></tr>';
     $('#pPlayers').innerHTML=stats.players.length?stats.players.map(p=>'<tr><td>'+esc(p.name)+'</td><td class="n">'+fmt(p.spins)+'</td><td class="n">'+fmt(p.stakes)+'</td><td class="n">'+sg(p.profit)+'</td><td class="n">'+fmt(p.deposits)+'</td><td class="n">'+fmt(p.withdrawals)+'</td></tr>').join(''):'<tr><td colspan="6" class="note">Aucun joueur.</td></tr>'}
@@ -501,6 +528,33 @@ function bjEdgeNote(){
 }
 for(const id of ['#sBjNat','#sBj22','#sBjH17','#sBjDbl'])$(id).addEventListener('change',bjEdgeNote);
 
+// ---------- Keno ----------
+const kPicks=new Set();let kDraw=[];
+$('#kGrid').innerHTML=Array.from({length:80},(_,i)=>'<button type="button" class="kn" data-k="'+(i+1)+'" aria-pressed="false">'+(i+1)+'</button>').join('');
+function kRender(){
+  for(const b of document.querySelectorAll('.kn')){const n=Number(b.dataset.k),on=kPicks.has(n),dr=kDraw.includes(n);
+    b.className='kn'+(on&&dr?' hit':on?' on':dr?' drawn':'');b.setAttribute('aria-pressed',String(on))}
+  const pay=(cfg.keno_pay||{})[String(kPicks.size)];
+  $('#kPay').innerHTML=!kPicks.size?'Clique sur des numéros pour voir les gains.':kPicks.size+' numéro'+(kPicks.size>1?'s':'')+' : '+Object.keys(pay||{}).sort((a,b)=>b-a).map(h=>h+' trouvé'+(h>1?'s':'')+' <b>x'+String(pay[h]).replace('.',',')+'</b>').join(', ');
+}
+$('#kGrid').addEventListener('click',e=>{const b=e.target.closest('.kn');if(!b||busy)return;const n=Number(b.dataset.k);
+  if(kDraw.length){kDraw=[];$('#kRes').textContent=''}
+  if(kPicks.has(n))kPicks.delete(n);else if(kPicks.size<10)kPicks.add(n);else return toast('10 numéros maximum');render()});
+$('#kClear').addEventListener('click',()=>{if(busy)return;kPicks.clear();kDraw=[];$('#kRes').textContent='';render()});
+$('#kAuto').addEventListener('click',()=>{if(busy)return;const k=kPicks.size||5;kPicks.clear();kDraw=[];while(kPicks.size<k)kPicks.add(1+Math.floor(Math.random()*80));$('#kRes').textContent='';render()});
+$('#kGo').addEventListener('click',async()=>{
+  const st=Math.floor(Number($('#kStake').value)||0);if(busy||st<1||!kPicks.size)return;
+  busy=true;freezeBal=me().balance-st;kDraw=[];$('#kRes').textContent='';render();
+  const{data,error}=await sb.rpc('keno_play',{p_picks:[...kPicks],p_stake:st});
+  if(error){busy=false;freezeBal=null;toast(errMsg(error));render();return}
+  if(profiles[uid])profiles[uid].balance=data.balance;
+  const fast=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  for(const n of data.draw){kDraw.push(n);kRender();await sleep(fast?10:130)}
+  busy=false;freezeBal=null;render();
+  $('#kRes').textContent=data.hits+' trouvé'+(data.hits>1?'s':'')+' sur '+data.picks.length+(data.payout>0?' : x'+String(data.mult).replace('.',',')+', +'+fmt(data.payout-st)+' W':' : perdu (−'+fmt(st)+' W)');
+  load();
+});
+
 // ---------- Affichage ----------
 function render(){
   $('#bal').textContent=fmt(freezeBal??me().balance);
@@ -512,6 +566,8 @@ function render(){
   const nat=Number(cfg.bj_natural)===1.5?'3 pour 2':'6 pour 5';
   $('#bjInfo').textContent=cfg.bj_on===false?'Le blackjack est fermé pour le moment.':'Blackjack payé '+nat+'.'+(cfg.bj_push22?' Si le croupier fait 22 : égalité.':'')+' Mise maximum '+fmt(cfg.bj_max_bet||200)+' W.';
   $('#bjDeal').disabled=busy||!act||cfg.bj_on===false||(me().balance||0)<1;
+  $('#kInfo').textContent=cfg.keno_on===false?'Le keno est fermé pour le moment.':'Choisis de 1 à 10 numéros. 20 boules sont tirées. Mise maximum '+fmt(cfg.keno_max_bet||100)+' W.';
+  kRender();$('#kGo').disabled=busy||!act||cfg.keno_on===false||!kPicks.size||(me().balance||0)<1;
   if(bj&&bj.status==='playing')$('#bjDouble').disabled=busy||!bj.can_double||(me().balance||0)<bj.stake;
   $('#hist').innerHTML=plays.length?plays.slice(0,100).map(p=>{const n=(p.payout||0)-p.cost;return '<tr><td>'+esc(nm(p.user_id))+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+esc(String(p.card_name||'').replace('.',','))+'</td><td class="n">'+(n>=0?'+':'')+fmt(n)+'</td></tr>'}).join(''):"<tr><td colspan='4' class='note'>Personne n'a encore joué.</td></tr>";
   const ps=Object.values(profiles).sort((a,b)=>b.balance-a.balance);
@@ -532,9 +588,11 @@ function render(){
     if(document.activeElement!==$('#sBjNat'))$('#sBjNat').value=Number(cfg.bj_natural)===1.5?'1.5':'1.2';
     for(const[id,k]of[['#sBj22','bj_push22'],['#sBjH17','bj_h17'],['#sBjDbl','bj_double_1011']])if(document.activeElement!==$(id))$(id).value=cfg[k]?'1':'0';
     bjEdgeNote();
+    if(document.activeElement!==$('#sKeno'))$('#sKeno').value=cfg.keno_on===false?'0':'1';
+    if(document.activeElement!==$('#sKenoMax'))$('#sKenoMax').value=cfg.keno_max_bet||100;
     const P=oddsOf(cfg.wheel_odds),oe=[['#oX5','5'],['#oX10','10'],['#oX25','25']];
     if(!oDirty){for(const[id,k]of oe)$(id).value=P[k];oddsPreview()}
-    const wp=plays.filter(p=>p.mode!=='blackjack'),gain=wp.reduce((a,p)=>a+p.cost-(p.payout||0),0);
+    const wp=plays.filter(p=>p.mode==='roue'),gain=wp.reduce((a,p)=>a+p.cost-(p.payout||0),0);
     $('#wheelInfo').textContent=wp.length?wp.length+' derniers tours : '+(gain>=0?'tu gagnes ':'tu perds ')+fmt(Math.abs(gain))+' W.':"Personne n'a encore joué.";
   }
 }
@@ -554,7 +612,7 @@ document.addEventListener('click',async e=>{
   const r=await sb.rpc('admin_credit',{p_user:id,p_amount:a*Number(t.dataset.s)});toast(r.error?errMsg(r.error):'Solde mis à jour');load();
 });
 $('#sSave').addEventListener('click',async()=>{
-  const{error}=await sb.from('config').update({wheel_on:$('#sWheel').value==='1',wheel_max_bet:Math.max(1,Math.floor(Number($('#sWMax').value)||200)),welcome_bonus:Math.min(100000,Math.max(0,Math.floor(Number($('#sBonus').value)||0))),bj_on:$('#sBj').value==='1',bj_max_bet:Math.max(1,Math.floor(Number($('#sBjMax').value)||200)),bj_natural:Number($('#sBjNat').value),bj_push22:$('#sBj22').value==='1',bj_h17:$('#sBjH17').value==='1',bj_double_1011:$('#sBjDbl').value==='1'}).eq('id',1);
+  const{error}=await sb.from('config').update({wheel_on:$('#sWheel').value==='1',wheel_max_bet:Math.max(1,Math.floor(Number($('#sWMax').value)||200)),welcome_bonus:Math.min(100000,Math.max(0,Math.floor(Number($('#sBonus').value)||0))),bj_on:$('#sBj').value==='1',bj_max_bet:Math.max(1,Math.floor(Number($('#sBjMax').value)||200)),bj_natural:Number($('#sBjNat').value),bj_push22:$('#sBj22').value==='1',bj_h17:$('#sBjH17').value==='1',bj_double_1011:$('#sBjDbl').value==='1',keno_on:$('#sKeno').value==='1',keno_max_bet:Math.max(1,Math.floor(Number($('#sKenoMax').value)||100))}).eq('id',1);
   toast(error?errMsg(error):'Réglages enregistrés');load();
 });
 $('#aSave').addEventListener('click',async()=>{
@@ -663,7 +721,7 @@ async function start(session){
   uid=session.user.id;
   $('#login').hidden=true;$('#app').hidden=false;$('#balBox').hidden=false;
   await load();
-  const h=location.hash.slice(1);show(['roue','blackjack','historique','compte','admin'].includes(h)?h:'roue');
+  const h=location.hash.slice(1);show(['roue','blackjack','keno','historique','compte','admin'].includes(h)?h:'roue');
   bjResume();
   let hideDep=false;try{hideDep=localStorage.getItem('wc-hide-dep')==='1'}catch(e){}
   if(!admin()&&!hideDep)openDep();
