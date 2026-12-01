@@ -225,8 +225,8 @@ dialog.placard p{margin:0 0 12px}
         <div class="row"><div><label for="sWheel">État</label><select id="sWheel"><option value="1">Ouverte</option><option value="0">Fermée</option></select></div><div><label for="sWMax">Mise maximum</label><input id="sWMax" type="number" min="1" step="1"></div><div><label for="sBonus">Bonus de bienvenue (W)</label><input id="sBonus" type="number" min="0" step="1"></div></div>
         <p class="note">Le bonus est crédité une seule fois, quand un nouveau compte devient actif. Mets 0 pour le couper.</p>
         <h3>Blackjack</h3>
-        <div class="row"><div><label for="sBj">État</label><select id="sBj"><option value="1">Ouvert</option><option value="0">Fermé</option></select></div><div><label for="sBjMax">Mise maximum</label><input id="sBjMax" type="number" min="1" step="1"></div></div>
-        <p class="note">Règles classiques : blackjack payé 3 pour 2, croupier reste sur 17, doubler sur les 2 premières cartes.</p>
+        <div class="row"><div><label for="sBj">État</label><select id="sBj"><option value="1">Ouvert</option><option value="0">Fermé</option></select></div><div><label for="sBjMax">Mise maximum</label><input id="sBjMax" type="number" min="1" step="1"></div><div><label for="sBjNat">Blackjack payé</label><select id="sBjNat"><option value="1.2">6 pour 5</option><option value="1.5">3 pour 2</option></select></div></div>
+        <p class="note">6 pour 5 te donne environ 1,4 % d'avantage en plus que 3 pour 2. Le croupier reste sur 17, doubler sur les 2 premières cartes.</p>
         <p><button class="btn pri" id="sSave">Enregistrer</button></p>
         <p class="note" id="wheelInfo"></p>
         <h3>Chances des gros gains</h3>
@@ -353,7 +353,7 @@ async function load(){
   const [p,pl,cf,wd]=await Promise.all([
     sb.from('profiles').select('id,pseudo,balance,is_admin,wm_username,status,status_note'),
     sb.from('plays').select('user_id,mode,cost,payout,card_name,created_at').in('mode',['roue','blackjack']).order('created_at',{ascending:false}).limit(300),
-    sb.from('config').select('wheel_on,wheel_max_bet,welcome_bonus,wheel_odds,bj_on,bj_max_bet').eq('id',1).maybeSingle(),
+    sb.from('config').select('wheel_on,wheel_max_bet,welcome_bonus,wheel_odds,bj_on,bj_max_bet,bj_natural').eq('id',1).maybeSingle(),
     sb.from('withdrawals').select('*').order('created_at',{ascending:false}).limit(50)]);
   const err=p.error||pl.error||cf.error||wd.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
   profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;myWd=wd.data.filter(w=>w.user_id===uid);drawWheel();
@@ -502,7 +502,7 @@ function render(){
   $('#pendingBox').hidden=act;
   if(!act)$('#pendingMsg').textContent=(me().status==='refused'?'Compte refusé : ':'Compte en attente : ')+(me().status_note||'vérification de ton pseudo WikiMasters en cours.')+(me().status==='refused'?' Corrige ton pseudo WikiMasters dans Compte.':'');
   $('#rGo').disabled=busy||!act||cfg.wheel_on===false||(me().balance||0)<1;
-  $('#bjInfo').textContent=cfg.bj_on===false?'Le blackjack est fermé pour le moment.':'Blackjack payé 3 pour 2. Mise maximum '+fmt(cfg.bj_max_bet||200)+' W.';
+  $('#bjInfo').textContent=cfg.bj_on===false?'Le blackjack est fermé pour le moment.':'Blackjack payé '+(Number(cfg.bj_natural)===1.5?'3 pour 2':'6 pour 5')+'. Mise maximum '+fmt(cfg.bj_max_bet||200)+' W.';
   $('#bjDeal').disabled=busy||!act||cfg.bj_on===false||(me().balance||0)<1;
   if(bj&&bj.status==='playing')$('#bjDouble').disabled=busy||!bj.can_double||(me().balance||0)<bj.stake;
   $('#hist').innerHTML=plays.length?plays.slice(0,100).map(p=>{const n=(p.payout||0)-p.cost;return '<tr><td>'+esc(nm(p.user_id))+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+esc(String(p.card_name||'').replace('.',','))+'</td><td class="n">'+(n>=0?'+':'')+fmt(n)+'</td></tr>'}).join(''):"<tr><td colspan='4' class='note'>Personne n'a encore joué.</td></tr>";
@@ -521,6 +521,7 @@ function render(){
     if(document.activeElement!==$('#sBonus'))$('#sBonus').value=cfg.welcome_bonus??0;
     if(document.activeElement!==$('#sBj'))$('#sBj').value=cfg.bj_on===false?'0':'1';
     if(document.activeElement!==$('#sBjMax'))$('#sBjMax').value=cfg.bj_max_bet||200;
+    if(document.activeElement!==$('#sBjNat'))$('#sBjNat').value=Number(cfg.bj_natural)===1.5?'1.5':'1.2';
     const P=oddsOf(cfg.wheel_odds),oe=[['#oX5','5'],['#oX10','10'],['#oX25','25']];
     if(!oDirty){for(const[id,k]of oe)$(id).value=P[k];oddsPreview()}
     const wp=plays.filter(p=>p.mode!=='blackjack'),gain=wp.reduce((a,p)=>a+p.cost-(p.payout||0),0);
@@ -543,7 +544,7 @@ document.addEventListener('click',async e=>{
   const r=await sb.rpc('admin_credit',{p_user:id,p_amount:a*Number(t.dataset.s)});toast(r.error?errMsg(r.error):'Solde mis à jour');load();
 });
 $('#sSave').addEventListener('click',async()=>{
-  const{error}=await sb.from('config').update({wheel_on:$('#sWheel').value==='1',wheel_max_bet:Math.max(1,Math.floor(Number($('#sWMax').value)||200)),welcome_bonus:Math.min(100000,Math.max(0,Math.floor(Number($('#sBonus').value)||0))),bj_on:$('#sBj').value==='1',bj_max_bet:Math.max(1,Math.floor(Number($('#sBjMax').value)||200))}).eq('id',1);
+  const{error}=await sb.from('config').update({wheel_on:$('#sWheel').value==='1',wheel_max_bet:Math.max(1,Math.floor(Number($('#sWMax').value)||200)),welcome_bonus:Math.min(100000,Math.max(0,Math.floor(Number($('#sBonus').value)||0))),bj_on:$('#sBj').value==='1',bj_max_bet:Math.max(1,Math.floor(Number($('#sBjMax').value)||200)),bj_natural:Number($('#sBjNat').value)}).eq('id',1);
   toast(error?errMsg(error):'Réglages enregistrés');load();
 });
 $('#aSave').addEventListener('click',async()=>{
