@@ -182,6 +182,11 @@ dialog.placard p{margin:0 0 12px}
         <p class="note">Le bonus est crédité une seule fois, quand un nouveau compte devient actif. Mets 0 pour le couper.</p>
         <p><button class="btn pri" id="sSave">Enregistrer</button></p>
         <p class="note" id="wheelInfo"></p>
+        <h3>Chances des gros gains</h3>
+        <div class="row"><div><label for="oX5">x5 (%)</label><input id="oX5" type="number" min="0" max="15" step="0.1" inputmode="decimal"></div><div><label for="oX10">x10 (%)</label><input id="oX10" type="number" min="0" max="10" step="0.1" inputmode="decimal"></div><div><label for="oX25">x25 (%)</label><input id="oX25" type="number" min="0" max="5" step="0.1" inputmode="decimal"></div></div>
+        <p class="note" id="oPrev" aria-live="polite"></p>
+        <p><button class="btn pri" id="oSave">Enregistrer les chances</button></p>
+        <p class="note">La case x0 (perdu) prend ce qui reste. Les cases x0,5, x1,5 et x2 ne bougent pas. La roue des joueurs se redessine toute seule avec les nouvelles tailles de cases.</p>
         <p class="note" id="rtpInfo"></p>
         <table><thead><tr><th>Case</th><th>Chance</th><th>Résultat</th></tr></thead><tbody id="rOdds"></tbody></table>
       </div>
@@ -285,10 +290,10 @@ async function load(){
   const [p,pl,cf,wd]=await Promise.all([
     sb.from('profiles').select('id,pseudo,balance,is_admin,wm_username,status,status_note'),
     sb.from('plays').select('user_id,cost,payout,card_name,created_at').eq('mode','roue').order('created_at',{ascending:false}).limit(300),
-    sb.from('config').select('wheel_on,wheel_max_bet,welcome_bonus').eq('id',1).maybeSingle(),
+    sb.from('config').select('wheel_on,wheel_max_bet,welcome_bonus,wheel_odds').eq('id',1).maybeSingle(),
     sb.from('withdrawals').select('*').order('created_at',{ascending:false}).limit(50)]);
   const err=p.error||pl.error||cf.error||wd.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
-  profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;myWd=wd.data.filter(w=>w.user_id===uid);
+  profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;myWd=wd.data.filter(w=>w.user_id===uid);drawWheel();
   $('#navAdmin').hidden=!admin();render();
   if(admin())loadAdmin();
 }
@@ -317,21 +322,46 @@ function live(){
 }
 
 // ---------- La Roue ----------
-const SEG=[{m:0,p:49,c:'#17191c'},{m:2,p:9,c:'#0f7a4a'},{m:0.5,p:20,c:'#8c1426'},{m:10,p:0.9,c:'#6a2c91'},{m:1.5,p:18,c:'#c41e3a'},{m:25,p:0.3,c:'#d4a72c'},{m:5,p:2.8,c:'#1d4e89'}];
+const SEG=[{m:0,c:'#17191c'},{m:2,c:'#0f7a4a'},{m:0.5,c:'#8c1426'},{m:10,c:'#6a2c91'},{m:1.5,c:'#c41e3a'},{m:25,c:'#d4a72c'},{m:5,c:'#1d4e89'}];
 const xm=m=>'x'+String(m).replace('.',',');
+const r2=n=>Math.round(n*100)/100;
+const pct=n=>String(r2(n)).replace('.',',')+' %';
+// Mêmes règles que le serveur : x0,5 = 20 %, x1,5 = 18 %, x2 = 9 %, x0 = le reste
+function oddsOf(o){o=o||{};const n=(k,d)=>{const v=Number(o[k]);return Number.isFinite(v)?v:d};const p5=n('5',2.8),p10=n('10',0.9),p25=n('25',0.3);
+  return{'0':r2(53-p5-p10-p25),'0.5':20,'1.5':18,'2':9,'5':p5,'10':p10,'25':p25}}
+const rtpOf=P=>Object.keys(P).reduce((a,m)=>a+Number(m)*P[m],0);
 function pol(deg,r){const t=(deg-90)*Math.PI/180;return (Math.cos(t)*r).toFixed(2)+' '+(Math.sin(t)*r).toFixed(2)}
-let wAngle=0;const wStart={};
-{let a=0;const parts=[],studs=[];for(const s of SEG){const a0=a,a1=a+s.p/100*360;wStart[s.m]=[a0,a1];a=a1;
-  parts.push('<path d="M0 0 L'+pol(a0,100)+' A100 100 0 '+((a1-a0)>180?1:0)+' 1 '+pol(a1,100)+' Z" fill="'+s.c+'" stroke="#c9a24a" stroke-width=".8"/>');
-  const st=pol(a0,94);studs.push('<circle cx="'+st.split(' ')[0]+'" cy="'+st.split(' ')[1]+'" r="2.2" fill="#e8c872" stroke="#7a5a1c" stroke-width=".6"/>');
-  if(s.p>=2.5){const mid=(a0+a1)/2,t=pol(mid,66);parts.push('<text x="'+t.split(' ')[0]+'" y="'+t.split(' ')[1]+'" fill="#f2e8d0" font-family="Bodoni Moda,Georgia,serif" font-size="15" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate('+mid+' '+t+')">'+xm(s.m)+'</text>')}}
- $('#wheel').setAttribute('viewBox','-112 -112 224 224');
- $('#wheel').innerHTML='<defs><radialGradient id="hub" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#f5dc8f"/><stop offset=".55" stop-color="#c9a24a"/><stop offset="1" stop-color="#6e5017"/></radialGradient></defs>'
-   +'<circle r="106" fill="none" stroke="#3a2414" stroke-width="10"/><circle r="110.5" fill="none" stroke="#c9a24a" stroke-width="2"/>'
-   +parts.join('')+'<circle r="100.5" fill="none" stroke="#c9a24a" stroke-width="2.5"/>'+studs.join('')
-   +'<circle r="34" fill="none" stroke="#c9a24a" stroke-width="1.2" opacity=".7"/><circle r="17" fill="url(#hub)" stroke="#7a5a1c" stroke-width="1"/><circle r="5" fill="#3a2414"/>';
- $('#rOdds').innerHTML=SEG.slice().sort((a,b)=>a.m-b.m).map(s=>'<tr><td><span class="dot" style="background:'+s.c+'"></span>'+xm(s.m)+'</td><td class="n">'+String(s.p).replace('.',',')+' %</td><td>'+(s.m===0?'perdu':s.m<1?'récupère la moitié':'gain '+xm(s.m))+'</td></tr>').join('');
- const rtp=SEG.reduce((a,s)=>a+s.m*s.p,0);$('#rtpInfo').textContent='Retour moyen pour les joueurs : '+String(Math.round(rtp*10)/10).replace('.',',')+' % : tu gardes en moyenne '+String(Math.round((100-rtp)*10)/10).replace('.',',')+' % des mises. Chances visibles seulement ici.';}
+let wAngle=0,wStart={},oddsKey='',redrawLater=false;
+function drawWheel(){
+  const P=oddsOf(cfg.wheel_odds),key=JSON.stringify(P);if(key===oddsKey)return;
+  if(busy){redrawLater=true;return}oddsKey=key;
+  for(const s of SEG)s.p=P[String(s.m)];
+  let a=0;const parts=[],studs=[];wStart={};
+  for(const s of SEG){const a0=a,a1=a+s.p/100*360;wStart[s.m]=[a0,a1];a=a1;if(s.p<=0)continue;
+    parts.push(s.p>=100?'<circle r="100" fill="'+s.c+'"/>':'<path d="M0 0 L'+pol(a0,100)+' A100 100 0 '+((a1-a0)>180?1:0)+' 1 '+pol(a1,100)+' Z" fill="'+s.c+'" stroke="#c9a24a" stroke-width=".8"/>');
+    const st=pol(a0,94);studs.push('<circle cx="'+st.split(' ')[0]+'" cy="'+st.split(' ')[1]+'" r="2.2" fill="#e8c872" stroke="#7a5a1c" stroke-width=".6"/>');
+    if(s.p>=2.5){const mid=(a0+a1)/2,thin=s.p<8,t=pol(mid,thin?70:66),rot=thin?(mid<180?mid-90:mid+90):mid;parts.push('<text x="'+t.split(' ')[0]+'" y="'+t.split(' ')[1]+'" fill="#f2e8d0" font-family="Bodoni Moda,Georgia,serif" font-size="'+(thin?12:15)+'" font-weight="700" text-anchor="middle" dominant-baseline="middle" transform="rotate('+rot+' '+t+')">'+xm(s.m)+'</text>')}}
+  $('#wheel').setAttribute('viewBox','-112 -112 224 224');
+  $('#wheel').innerHTML='<defs><radialGradient id="hub" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#f5dc8f"/><stop offset=".55" stop-color="#c9a24a"/><stop offset="1" stop-color="#6e5017"/></radialGradient></defs>'
+    +'<circle r="106" fill="none" stroke="#3a2414" stroke-width="10"/><circle r="110.5" fill="none" stroke="#c9a24a" stroke-width="2"/>'
+    +parts.join('')+'<circle r="100.5" fill="none" stroke="#c9a24a" stroke-width="2.5"/>'+studs.join('')
+    +'<circle r="34" fill="none" stroke="#c9a24a" stroke-width="1.2" opacity=".7"/><circle r="17" fill="url(#hub)" stroke="#7a5a1c" stroke-width="1"/><circle r="5" fill="#3a2414"/>';
+  $('#rOdds').innerHTML=SEG.slice().sort((a,b)=>a.m-b.m).map(s=>'<tr><td><span class="dot" style="background:'+s.c+'"></span>'+xm(s.m)+'</td><td class="n">'+pct(s.p)+'</td><td>'+(s.m===0?'perdu':s.m<1?'récupère la moitié':'gain '+xm(s.m))+'</td></tr>').join('');
+  const rtp=rtpOf(P);$('#rtpInfo').textContent='Retour moyen pour les joueurs : '+pct(rtp)+'. Tu gardes en moyenne '+pct(100-rtp)+' des mises. Chances visibles seulement ici.';
+}
+function oddsPreview(){
+  const P=oddsOf({'5':$('#oX5').value,'10':$('#oX10').value,'25':$('#oX25').value}),rtp=rtpOf(P),el=$('#oPrev');
+  el.textContent=P['0']<0?'Total au-dessus de 100 % : baisse une des chances.':'Case x0 (perdu) : '+pct(P['0'])+'. Retour joueurs : '+pct(rtp)+(rtp>=100?'. Attention : au-dessus de 100 %, tu perds des wikibidous sur le long terme.':'. Tu gardes '+pct(100-rtp)+' des mises en moyenne.');
+  el.style.color=rtp>=100||P['0']<0?'#ff8a8a':'';
+}
+let oDirty=false;
+for(const id of ['#oX5','#oX10','#oX25'])$(id).addEventListener('input',()=>{oDirty=true;oddsPreview()});
+$('#oSave').addEventListener('click',async()=>{
+  const v=id=>{const x=$(id).value.trim().replace(',','.');return x===''?null:Number(x)};
+  const{error}=await sb.rpc('admin_set_wheel_odds',{p5:v('#oX5'),p10:v('#oX10'),p25:v('#oX25')});
+  if(!error)oDirty=false;toast(error?errMsg(error):'Chances enregistrées');load();
+});
+drawWheel();
 $('#rGo').addEventListener('click',async()=>{
   const st=Math.floor(Number($('#rStake').value)||0);if(busy||st<1)return;busy=true;freezeBal=me().balance;render();$('#rRes').textContent='';
   const{data,error}=await sb.rpc('spin_wheel',{p_stake:st});
@@ -340,7 +370,7 @@ $('#rGo').addEventListener('click',async()=>{
   wAngle+=360*5+(((360-target)-(wAngle%360))%360+360)%360;
   $('#wheel').style.transform='rotate('+wAngle+'deg)';
   await sleep(matchMedia('(prefers-reduced-motion: reduce)').matches?100:4200);
-  busy=false;freezeBal=null;render();
+  busy=false;freezeBal=null;render();if(redrawLater){redrawLater=false;drawWheel()}
   const d=data.payout-st;
   $('#rRes').textContent=data.payout>0?xm(data.mult)+' : tu récupères '+fmt(data.payout)+' W ('+(d>=0?'+':'')+fmt(d)+')':'x0 : perdu ('+fmt(st)+' W)';
   load();
@@ -368,6 +398,8 @@ function render(){
     if(document.activeElement!==$('#sWheel'))$('#sWheel').value=cfg.wheel_on===false?'0':'1';
     if(document.activeElement!==$('#sWMax'))$('#sWMax').value=cfg.wheel_max_bet||200;
     if(document.activeElement!==$('#sBonus'))$('#sBonus').value=cfg.welcome_bonus??0;
+    const P=oddsOf(cfg.wheel_odds),oe=[['#oX5','5'],['#oX10','10'],['#oX25','25']];
+    if(!oDirty){for(const[id,k]of oe)$(id).value=P[k];oddsPreview()}
     const gain=plays.reduce((a,p)=>a+p.cost-(p.payout||0),0);
     $('#wheelInfo').textContent=plays.length?plays.length+' derniers tours : '+(gain>=0?'tu gagnes ':'tu perds ')+fmt(Math.abs(gain))+' W.':"Personne n'a encore joué.";
   }
