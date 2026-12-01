@@ -324,9 +324,9 @@ async function deliverAll(){
     const fr=await wmJSON('/api/friends');const friends={};
     for(const f of fr.friendships||[]){if(f.status&&f.status!=='accepted')continue;const o=f.requester_id===myId?f.addressee:f.requester;if(o&&o.username)friends[o.username.toLowerCase()]=o.id}
     const groups={},problems=[];
-    for(const x of list){const u=(x.wm_username||'').trim();
-      if(!u){problems.push(x.winner+' : pseudo WikiMasters non renseigné');continue}
-      const rid=friends[u.toLowerCase()];if(!rid){problems.push(x.winner+' : « '+u+" » n'est pas dans tes amis WikiMasters");continue}
+    for(const x of list){const u=(x.wm_username||x.winner||'').trim();
+      if(!u){problems.push('joueur sans pseudo');continue}
+      const rid=friends[u.toLowerCase()];if(!rid){problems.push(x.winner+' : « '+u+" » introuvable dans tes amis WikiMasters (il peut renseigner son pseudo WikiMasters exact dans Compte)");continue}
       const g=groups[rid]||(groups[rid]={name:u,items:[],plays:[],seen:{}});const uc=String(x.wm_id||'').split(':')[0];
       if(!uc||g.seen[uc]){problems.push(x.winner+' : « '+x.card_name+' » à livrer à la main');continue}
       g.seen[uc]=1;g.items.push({user_card_id:uc,card_id:x.wm_card_id,offered_by:myId});g.plays.push(x.play_id)}
