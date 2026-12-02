@@ -78,15 +78,14 @@ td.n{text-align:right;white-space:nowrap}
 @media(max-width:520px){.kGrid{gap:3px}.kn{font-size:12px}}
 .ticket{width:min(360px,86vw);background:linear-gradient(160deg,#f7efd9,#e9dcb8);color:#1b1206;border-radius:16px;padding:18px 18px 14px;box-shadow:0 0 0 2px var(--brass),0 0 0 7px var(--wood),0 18px 40px rgba(0,0,0,.5)}
 .tHead{font:700 italic 22px var(--serif);color:var(--felt-deep);text-align:center;margin-bottom:12px}
-.tCells{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.tCell{position:relative;aspect-ratio:1;border-radius:12px;background:#fffaf0;box-shadow:inset 0 0 0 2px rgba(122,90,28,.35);display:grid;place-items:center;overflow:hidden}
-.tCell .sym{font-size:clamp(38px,9vw,52px);line-height:1}
-.tCell canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;transition:opacity .4s}
-.tCell canvas.gone{opacity:0;pointer-events:none}
+.tZone{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px;border-radius:12px;background:#fffaf0;box-shadow:inset 0 0 0 2px rgba(122,90,28,.35);overflow:hidden}
+.tZone .sym{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px rgba(122,90,28,.25);font-size:clamp(36px,8.5vw,50px);line-height:1}
+.tZone canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;transition:opacity .4s}
+.tZone canvas.gone{opacity:0;pointer-events:none}
 .ticket.idle canvas{cursor:not-allowed}
 .tFoot{text-align:center;font-size:13px;color:#5b5444;margin-top:10px}
 .tPay{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 14px;font-size:15px;color:#cfe0cf}.tPay b{color:var(--brass-hi)}
-@media(prefers-reduced-motion:reduce){.tCell canvas{transition:none}}
+@media(prefers-reduced-motion:reduce){.tZone canvas{transition:none}}
 .bjActs{display:flex;gap:8px;flex-wrap:wrap}.bjActs .big{flex:1 1 30%;padding-inline:12px}
 .big.alt{background:transparent;color:var(--ivory);box-shadow:inset 0 0 0 2px var(--brass-hi)}
 @media(max-width:520px){.card,.slotc{width:62px;height:90px}.card .mid{font-size:30px}.card .tl{font-size:15px}.cards{min-height:94px}}
@@ -591,25 +590,26 @@ $('#kGo').addEventListener('click',async()=>{
 
 // ---------- Tickets à gratter ----------
 const SYM={couronne:'👑',diamant:'💎',cloche:'🔔',citron:'🍋',cerise:'🍒'};
-let tRes=null,tLeft=0;
-function tCover(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=(r.width||110)*d;cv.height=(r.height||110)*d;
+let tRes=null;
+function tCover(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=(r.width||320)*d;cv.height=(r.height||110)*d;
   const c=cv.getContext&&cv.getContext('2d');if(!c)return;const g=c.createLinearGradient(0,0,cv.width,cv.height);g.addColorStop(0,'#c9c9c9');g.addColorStop(.5,'#ececec');g.addColorStop(1,'#a9a9a9');
-  c.globalCompositeOperation='source-over';c.fillStyle=g;c.fillRect(0,0,cv.width,cv.height);c.fillStyle='rgba(60,60,60,.55)';c.font=(13*d)+'px Jost,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('GRATTE',cv.width/2,cv.height/2)}
-function tBuild(){$('#tCells').innerHTML='<div class="tCell"><span class="sym"></span><canvas></canvas></div>'.repeat(3);
-  document.querySelectorAll('#tCells canvas').forEach((cv,i)=>{tCover(cv);let down=false;
-    const scr=e=>{if(!tRes||cv.classList.contains('gone'))return;const r=cv.getBoundingClientRect(),d=cv.width/r.width,c=cv.getContext('2d');
-      c.globalCompositeOperation='destination-out';c.beginPath();c.arc((e.clientX-r.left)*d,(e.clientY-r.top)*d,16*d,0,7);c.fill()};
-    cv.addEventListener('pointerdown',e=>{if(!tRes)return toast('Achète d\'abord un ticket');down=true;cv.setPointerCapture(e.pointerId);scr(e)});
-    cv.addEventListener('pointermove',e=>{if(down)scr(e)});
-    cv.addEventListener('pointerup',()=>{down=false;if(!tRes||cv.classList.contains('gone'))return;
-      const c=cv.getContext('2d'),px=c.getImageData(0,0,cv.width,cv.height).data;let clear=0;for(let k=3;k<px.length;k+=64)if(px[k]===0)clear++;
-      if(clear/(px.length/64)>.45)tReveal(i)});
-  })}
-function tReveal(i){const cv=document.querySelectorAll('#tCells canvas')[i];if(!cv||cv.classList.contains('gone'))return;cv.classList.add('gone');tLeft--;if(tLeft===0)tDone()}
+  c.globalCompositeOperation='source-over';c.fillStyle=g;c.fillRect(0,0,cv.width,cv.height);c.fillStyle='rgba(60,60,60,.55)';c.font=(15*d)+'px Jost,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('GRATTE ICI',cv.width/2,cv.height/2)}
+function tCleared(cv){const c=cv.getContext('2d'),px=c.getImageData(0,0,cv.width,cv.height).data;let n=0,clear=0;for(let k=3;k<px.length;k+=244){n++;if(px[k]<128)clear++}return clear/n}
+function tBuild(){$('#tCells').innerHTML='<div class="tZone"><span class="sym"></span><span class="sym"></span><span class="sym"></span><canvas></canvas></div>';
+  const cv=$('#tCells canvas');tCover(cv);let down=false,moves=0;
+  const scr=e=>{if(!tRes||cv.classList.contains('gone'))return;const r=cv.getBoundingClientRect(),d=cv.width/r.width,c=cv.getContext('2d');
+    c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.beginPath();c.arc((e.clientX-r.left)*d,(e.clientY-r.top)*d,24*d,0,7);c.fill();
+    if(++moves%12===0&&tCleared(cv)>.5)tReveal()};
+  cv.addEventListener('pointerdown',e=>{if(!tRes)return toast('Achète d\'abord un ticket');down=true;cv.setPointerCapture(e.pointerId);scr(e)});
+  cv.addEventListener('pointermove',e=>{if(down||e.pointerType==='mouse'&&e.buttons)scr(e)});
+  const up=()=>{down=false;if(tRes&&!cv.classList.contains('gone')&&tCleared(cv)>.5)tReveal()};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+}
+function tReveal(){const cv=$('#tCells canvas');if(!cv||cv.classList.contains('gone')||!tRes)return;cv.classList.add('gone');tDone()}
 function tDone(){const r=tRes,st=r.stake;tRes=null;$('#tAll').hidden=true;$('#tTicket').classList.add('idle');
   $('#tRes').textContent=r.payout>0?(Number(r.mult)===1?'Ticket remboursé':'Gagné : x'+r.mult+', +'+fmt(r.payout-st)+' W'):'Perdu (−'+fmt(st)+' W)';
   busy=false;freezeBal=null;render();load()}
-$('#tAll').addEventListener('click',()=>{for(let i=0;i<3;i++)tReveal(i)});
+$('#tAll').addEventListener('click',tReveal);
 $('#tBuy').addEventListener('click',async()=>{
   const st=Math.floor(Number($('#tStake').value)||0);if(busy||st<1)return;
   busy=true;freezeBal=me().balance-st;$('#tRes').textContent='';render();
@@ -617,8 +617,8 @@ $('#tBuy').addEventListener('click',async()=>{
   if(error){busy=false;freezeBal=null;toast(errMsg(error));render();return}
   if(profiles[uid])profiles[uid].balance=data.balance;
   tBuild();document.querySelectorAll('#tCells .sym').forEach((el,i)=>{el.textContent=SYM[data.cells[i]]||'?'});
-  tRes={...data,stake:st};tLeft=3;$('#tTicket').classList.remove('idle');$('#tAll').hidden=false;
-  $('#tRes').textContent='Gratte les 3 cases !';
+  tRes={...data,stake:st};$('#tTicket').classList.remove('idle');$('#tAll').hidden=false;
+  $('#tRes').textContent='Gratte le ticket !';
 });
 tBuild();
 
@@ -634,7 +634,7 @@ function render(){
   $('#bjInfo').textContent=cfg.bj_on===false?'Le blackjack est fermé pour le moment.':'Blackjack payé '+nat+'.'+(cfg.bj_push22?' Si le croupier fait 22 : égalité.':'')+' Mise maximum '+fmt(cfg.bj_max_bet||200)+' W.';
   $('#bjDeal').disabled=busy||!act||cfg.bj_on===false||(me().balance||0)<1;
   $('#kInfo').textContent=cfg.keno_on===false?'Le keno est fermé pour le moment.':'Choisis de 1 à 10 numéros. 20 boules sont tirées. Mise maximum '+fmt(cfg.keno_max_bet||100)+' W.';
-  $('#tInfo').textContent=cfg.scratch_on===false?'Les tickets à gratter sont fermés pour le moment.':'Achète un ticket puis gratte les 3 cases. Prix maximum '+fmt(cfg.scratch_max_bet||100)+' W.';
+  $('#tInfo').textContent=cfg.scratch_on===false?'Les tickets à gratter sont fermés pour le moment.':'Achète un ticket puis gratte-le. Prix maximum '+fmt(cfg.scratch_max_bet||100)+' W.';
   $('#tPay').innerHTML=(cfg.scratch_pay||[]).map(e=>'<li>'+SYM[e.s].repeat(3)+' <b>'+(Number(e.m)===1?'remboursé':'x'+e.m)+'</b></li>').join('');
   $('#tBuy').disabled=busy||!act||cfg.scratch_on===false||(me().balance||0)<1;
   kRender();$('#kGo').disabled=busy||!act||cfg.keno_on===false||!kPicks.size||(me().balance||0)<1;
