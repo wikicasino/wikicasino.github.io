@@ -49,6 +49,23 @@ input[type=checkbox]{width:20px;height:20px;min-height:0;accent-color:var(--felt
 label{font-size:14px;display:block;margin-bottom:4px;color:var(--mut)}
 .stage label{color:#cfe0cf}
 .res{font:700 26px var(--serif);min-height:34px;color:var(--brass-hi)}
+.res .out{display:block;font:700 30px/1.15 var(--serif)}.res .out.win{color:var(--brass-hi)}.res .out.lose{color:#ff9d9d}.res .out.even{color:var(--ivory)}
+.res small{display:block;margin-top:4px;font:500 15px Jost,sans-serif;color:#cfe0cf}
+.chips{display:flex;gap:6px;margin-top:8px}
+.chips button{flex:1;min-height:38px;border:1px solid var(--brass);border-radius:999px;background:transparent;color:var(--ivory);font:500 15px Jost,sans-serif;cursor:pointer}
+.chips button:hover{background:rgba(232,200,114,.14)}.chips button:focus-visible,.help:focus-visible,.gcard:focus-visible{outline:3px solid var(--brass-hi);outline-offset:2px}
+.gh{display:flex;align-items:center;gap:12px}.gh h2{margin:0}
+.help{flex:none;width:34px;height:34px;border-radius:50%;border:1px solid var(--brass);background:transparent;color:var(--brass-hi);font:700 18px var(--serif);cursor:pointer}
+.help[aria-expanded=true]{background:var(--brass-hi);color:#1b1206}
+.rules{margin:10px 0 4px;padding:12px 14px;border-left:3px solid var(--brass);background:rgba(0,0,0,.18);border-radius:0 10px 10px 0;font-size:15px;line-height:1.5;color:#e4ecdf}
+.homeHead h2{font-size:clamp(30px,3.4vw,40px);margin:0 0 6px}.homeHead p{color:var(--mut);margin:0 0 22px}
+.games{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.gcard{display:flex;flex-direction:column;gap:8px;text-align:left;padding:22px;border:1px solid var(--brass);border-radius:20px;background:linear-gradient(160deg,#17583f,#0d3727);color:var(--ivory);font:inherit;cursor:pointer;transition:transform .15s,box-shadow .15s}
+.gcard:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(0,0,0,.35)}
+.gcard .ico{font-size:34px;line-height:1}.gcard b{font:700 24px var(--serif);color:var(--brass-hi)}.gcard span.d{color:#cfe0cf;font-size:15px;line-height:1.45;flex:1}
+.gcard .go{align-self:flex-start;margin-top:6px;padding:7px 16px;border-radius:999px;background:linear-gradient(180deg,var(--brass-hi),#b8892f);color:#1b1206;font-weight:600;font-size:14px}
+.gcard.off{opacity:.55}.gcard.off .go{background:none;color:var(--mut);box-shadow:inset 0 0 0 1px var(--mut)}
+@media(prefers-reduced-motion:reduce){.gcard{transition:none}.gcard:hover{transform:none}}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--brass);font-weight:500;font-size:13px}
 td.n{text-align:right;white-space:nowrap}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}@media(max-width:800px){.cols{grid-template-columns:1fr}}
@@ -160,6 +177,7 @@ dialog.placard p{margin:0 0 12px}
 
 <div id="app" hidden>
 <nav id="nav">
+  <button data-v="accueil">Accueil</button>
   <button data-v="roue">Roue</button>
   <button data-v="blackjack">Blackjack</button>
   <button data-v="keno">Keno</button>
@@ -170,13 +188,24 @@ dialog.placard p{margin:0 0 12px}
 </nav>
 <main>
   <p class="band" id="pendingBox" hidden style="padding-bottom:0"><span class="box" style="display:block" id="pendingMsg"></span></p>
+  <section class="band" data-p="accueil" hidden>
+    <div class="homeHead"><h2>Choisis ton jeu</h2><p>Mise tes wikibidous, gagne, et retire tes gains quand tu veux depuis Compte.</p></div>
+    <div class="games">
+      <button type="button" class="gcard" data-go="roue" data-k="wheel_on"><span class="ico" aria-hidden="true">🎡</span><b>La roue</b><span class="d">Lance la roue : ta mise est multipliée par la case où elle s'arrête, de x0 à x25.</span><span class="go">Jouer</span></button>
+      <button type="button" class="gcard" data-go="blackjack" data-k="bj_on"><span class="ico" aria-hidden="true">🃏</span><b>Blackjack</b><span class="d">Approche-toi de 21 sans le dépasser et fais mieux que le croupier.</span><span class="go">Jouer</span></button>
+      <button type="button" class="gcard" data-go="keno" data-k="keno_on"><span class="ico" aria-hidden="true">🔢</span><b>Keno</b><span class="d">Choisis de 1 à 10 numéros. Plus tu en retrouves parmi les 20 tirés, plus tu gagnes.</span><span class="go">Jouer</span></button>
+      <button type="button" class="gcard" data-go="grattage" data-k="scratch_on"><span class="ico" aria-hidden="true">🎟️</span><b>Tickets à gratter</b><span class="d">Banco, Astro ou Black Jack : gratte le ticket et découvre tout de suite si tu as gagné.</span><span class="go">Jouer</span></button>
+    </div>
+  </section>
+
   <section class="band" data-p="roue" hidden>
     <div class="stage">
       <div class="slot"><div class="wheel"><svg id="wheel" viewBox="-104 -104 208 208" role="img" aria-label="Roue du casino"></svg><div class="pin"></div></div></div>
       <div class="ctrl">
-        <h2>La roue</h2>
+        <div class="gh"><h2>La roue</h2><button type="button" class="help" aria-expanded="false" aria-controls="hRoue" aria-label="Comment jouer">?</button></div>
+        <div class="rules" id="hRoue" hidden>Choisis ta mise puis lance la roue. La case où elle s'arrête multiplie ta mise : x0 tu perds ta mise, x0,5 tu en récupères la moitié, x2 tu la doubles, et ainsi de suite jusqu'à x25. Plus une case est grande, plus elle tombe souvent.</div>
         <p id="rInfo"></p>
-        <div><label for="rStake">Mise (wikibidous)</label><input id="rStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
+        <div><label for="rStake">Mise (wikibidous)</label><input id="rStake" type="number" min="1" step="1" value="10" inputmode="numeric"><div class="chips" data-for="rStake"><button type="button" data-v="10">10</button><button type="button" data-v="25">25</button><button type="button" data-v="50">50</button><button type="button" data-v="max">Max</button></div></div>
         <button class="big" id="rGo">Tourner</button>
         <div class="res" id="rRes" aria-live="polite"></div>
       </div>
@@ -190,9 +219,10 @@ dialog.placard p{margin:0 0 12px}
         <div class="hand"><div class="who">Toi <b id="bjPT"></b></div><div class="cards" id="bjPlayer"><div class="slotc"></div><div class="slotc"></div></div></div>
       </div>
       <div class="ctrl">
-        <h2>Blackjack</h2>
+        <div class="gh"><h2>Blackjack</h2><button type="button" class="help" aria-expanded="false" aria-controls="hBj" aria-label="Comment jouer">?</button></div>
+        <div class="rules" id="hBj" hidden>Le but : finir plus près de 21 que le croupier, sans dépasser 21. Les figures valent 10, l'as vaut 1 ou 11. <b>Tirer</b> : une carte de plus. <b>Rester</b> : tu t'arrêtes. <b>Doubler</b> : ta mise est doublée et tu reçois une seule carte. Un blackjack (as + 10 ou figure d'entrée) paie plus qu'une victoire normale.</div>
         <p id="bjInfo"></p>
-        <div id="bjBet" class="ctrl"><div><label for="bjStake">Mise (wikibidous)</label><input id="bjStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
+        <div id="bjBet" class="ctrl"><div><label for="bjStake">Mise (wikibidous)</label><input id="bjStake" type="number" min="1" step="1" value="10" inputmode="numeric"><div class="chips" data-for="bjStake"><button type="button" data-v="10">10</button><button type="button" data-v="25">25</button><button type="button" data-v="50">50</button><button type="button" data-v="max">Max</button></div></div>
           <button class="big" id="bjDeal">Distribuer</button></div>
         <div class="bjActs" id="bjActs" hidden><button class="big" id="bjHit">Tirer</button><button class="big alt" id="bjStand">Rester</button><button class="big alt" id="bjDouble">Doubler</button></div>
         <div class="res" id="bjRes"></div>
@@ -204,11 +234,12 @@ dialog.placard p{margin:0 0 12px}
     <div class="stage">
       <div class="slot"><div class="kGrid" id="kGrid" role="group" aria-label="Numéros de 1 à 80"></div></div>
       <div class="ctrl">
-        <h2>Keno</h2>
+        <div class="gh"><h2>Keno</h2><button type="button" class="help" aria-expanded="false" aria-controls="hKeno" aria-label="Comment jouer">?</button></div>
+        <div class="rules" id="hKeno" hidden>Clique sur 1 à 10 numéros (ou « Au hasard »), choisis ta mise et lance. 20 numéros sur 80 sont tirés. Ton gain dépend du nombre de numéros retrouvés : les multiplicateurs s'affichent sous la grille dès que tu as choisi.</div>
         <p id="kInfo"></p>
         <p class="kPay" id="kPay"></p>
         <div class="row"><button class="btn" id="kAuto" type="button">Au hasard</button><button class="btn" id="kClear" type="button">Effacer</button></div>
-        <div><label for="kStake">Mise (wikibidous)</label><input id="kStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
+        <div><label for="kStake">Mise (wikibidous)</label><input id="kStake" type="number" min="1" step="1" value="10" inputmode="numeric"><div class="chips" data-for="kStake"><button type="button" data-v="10">10</button><button type="button" data-v="25">25</button><button type="button" data-v="50">50</button><button type="button" data-v="max">Max</button></div></div>
         <button class="big" id="kGo">Jouer</button>
         <div class="res" id="kRes" aria-live="polite"></div>
       </div>
@@ -224,12 +255,13 @@ dialog.placard p{margin:0 0 12px}
         <div class="tFoot" id="tFoot"></div>
       </div></div>
       <div class="ctrl">
-        <h2>Tickets à gratter</h2>
+        <div class="gh"><h2>Tickets à gratter</h2><button type="button" class="help" aria-expanded="false" aria-controls="hTick" aria-label="Comment jouer">?</button></div>
+        <div class="rules" id="hTick" hidden>Choisis un ticket et son prix, achète-le, puis gratte la zone grise avec la souris ou le doigt (ou clique sur « Tout gratter »). <b>Banco</b> : 3 montants identiques. <b>Astro</b> : ton signe apparaît dans la grille. <b>Black Jack</b> : ton total bat celui du croupier sans dépasser 21.</div>
         <div class="seg" id="tSeg" role="group" aria-label="Choix du ticket"><button type="button" data-g="banco" aria-pressed="true">Banco</button><button type="button" data-g="astro" aria-pressed="false">Astro</button><button type="button" data-g="blackjack" aria-pressed="false">Black Jack</button></div>
         <p id="tInfo"></p>
         <div id="tSignBox" hidden><label for="tSign">Ton signe</label><select id="tSign"></select></div>
         <ul class="tPay" id="tPay"></ul>
-        <div><label for="tStake">Prix du ticket (wikibidous)</label><input id="tStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
+        <div><label for="tStake">Prix du ticket (wikibidous)</label><input id="tStake" type="number" min="1" step="1" value="10" inputmode="numeric"><div class="chips" data-for="tStake"><button type="button" data-v="10">10</button><button type="button" data-v="25">25</button><button type="button" data-v="50">50</button><button type="button" data-v="max">Max</button></div></div>
         <button class="big" id="tBuy">Acheter un ticket</button>
         <button class="btn" id="tAll" type="button" hidden>Tout gratter</button>
         <div class="res" id="tRes" aria-live="polite"></div>
@@ -395,8 +427,15 @@ $('#depOk').addEventListener('click',closeDep);
 $('#depOpen').addEventListener('click',openDep);
 $('#depOpen2').addEventListener('click',openDep);
 
-function show(v){if(v==='admin'&&!admin())v='roue';for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v)}
+function show(v){if(v==='admin'&&!admin())v='accueil';for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v)}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)}});
+document.addEventListener('click',e=>{
+  const g=e.target.closest('.gcard');if(g){show(g.dataset.go);history.replaceState(null,'','#'+g.dataset.go);scrollTo(0,0);return}
+  const h=e.target.closest('.help');if(h){const r=document.getElementById(h.getAttribute('aria-controls')),o=h.getAttribute('aria-expanded')!=='true';h.setAttribute('aria-expanded',String(o));r.hidden=!o;return}
+  const c=e.target.closest('.chips button');if(c){const id=c.parentNode.dataset.for,inp=document.getElementById(id);
+    const mx={rStake:cfg.wheel_max_bet||200,bjStake:cfg.bj_max_bet||200,kStake:cfg.keno_max_bet||100,tStake:cfg.scratch_max_bet||100}[id];
+    inp.value=c.dataset.v==='max'?Math.max(1,Math.min(mx,(me()&&me().balance)||1)):c.dataset.v;inp.dispatchEvent(new Event('input',{bubbles:true}))}});
+function resShow(id,txt,delta,after){const el=$('#'+id);el.innerHTML='<span class="out '+(delta>0?'win':delta<0?'lose':'even')+'">'+esc(txt)+'</span>'+(after!=null?'<small>Solde : '+fmt(after-delta)+' → '+fmt(after)+' W</small>':'')}
 
 // ---------- Connexion ----------
 let signup=false;
@@ -514,7 +553,7 @@ $('#rGo').addEventListener('click',async()=>{
   await sleep(matchMedia('(prefers-reduced-motion: reduce)').matches?100:4200);
   busy=false;freezeBal=null;render();if(redrawLater){redrawLater=false;drawWheel()}
   const d=data.payout-st;
-  $('#rRes').textContent=data.payout>0?xm(data.mult)+' : tu récupères '+fmt(data.payout)+' W ('+(d>=0?'+':'')+fmt(d)+')':'x0 : perdu ('+fmt(st)+' W)';
+  resShow('rRes',data.payout>0?xm(data.mult)+' : tu récupères '+fmt(data.payout)+' W ('+(d>=0?'+':'')+fmt(d)+')':'x0 : perdu ('+fmt(st)+' W)',d,data.balance);
   load();
 });
 
@@ -552,7 +591,7 @@ async function bjShow(st){
   const fast=matchMedia('(prefers-reduced-motion: reduce)').matches;
   await sleep(fast?50:450);
   for(let n=2;n<=st.dealer.length;n++){bjDraw(st.player,st.dealer.slice(0,n));await sleep(fast?50:650)}
-  $('#bjRes').textContent=bjMessage(st);
+  resShow('bjRes',bjMessage(st),(st.payout||0)-st.bet,st.balance);
   freezeBal=null;busy=false;render();bjControls();load();
 }
 async function bjCall(fn,args){
@@ -601,7 +640,7 @@ $('#kGo').addEventListener('click',async()=>{
   const fast=matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(const n of data.draw){kDraw.push(n);kRender();await sleep(fast?10:130)}
   busy=false;freezeBal=null;render();
-  $('#kRes').textContent=data.hits+' trouvé'+(data.hits>1?'s':'')+' sur '+data.picks.length+(data.payout>0?' : x'+String(data.mult).replace('.',',')+', +'+fmt(data.payout-st)+' W':' : perdu (−'+fmt(st)+' W)');
+  resShow('kRes',data.hits+' trouvé'+(data.hits>1?'s':'')+' sur '+data.picks.length+(data.payout>0?' : x'+String(data.mult).replace('.',',')+', +'+fmt(data.payout-st)+' W':' : perdu (−'+fmt(st)+' W)'),data.payout-st,data.balance);
   load();
 });
 
@@ -649,7 +688,7 @@ function tDone(){const r=tRes,st=r.stake;tRes=null;$('#tAll').hidden=true;$('#tT
   if(r.mult>0){if(r.game==='banco')document.querySelectorAll('#tCells .amt').forEach(el=>{if(Number(el.dataset.m)===Number(r.mult))el.classList.add('hit')});
     else if(r.game==='astro')document.querySelectorAll('#tCells .mine').forEach(el=>el.classList.add('hit'));
     else{const h=document.querySelectorAll('#tCells .tHand');if(h[1])h[1].classList.add('hit')}}
-  $('#tRes').textContent=r.payout>0?(Number(r.mult)===1?'Ticket remboursé':'Gagné : x'+r.mult+', +'+fmt(r.payout-st)+' W'):'Perdu (−'+fmt(st)+' W)';
+  resShow('tRes',r.payout>0?(Number(r.mult)===1?'Ticket remboursé':'Gagné : x'+r.mult+', +'+fmt(r.payout-st)+' W'):'Perdu (−'+fmt(st)+' W)',r.payout-st,r.balance);
   busy=false;freezeBal=null;render();load()}
 $('#tAll').addEventListener('click',tReveal);
 $('#tSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b||b.dataset.g===tGame)return;
@@ -671,6 +710,7 @@ tView();tBuild();
 
 // ---------- Affichage ----------
 function render(){
+  document.querySelectorAll('.gcard').forEach(g=>{const off=cfg[g.dataset.k]===false;g.classList.toggle('off',off);g.querySelector('.go').textContent=off?'Fermé pour le moment':'Jouer'});
   $('#bal').textContent=fmt(freezeBal??me().balance);
   $('#rInfo').textContent=cfg.wheel_on===false?'La roue est fermée pour le moment.':'Mise maximum '+fmt(cfg.wheel_max_bet||200)+' W.';
   const act=me().status!=='pending'&&me().status!=='refused';
@@ -841,7 +881,7 @@ async function start(session){
   uid=session.user.id;
   $('#login').hidden=true;$('#app').hidden=false;$('#balBox').hidden=false;
   await load();
-  const h=location.hash.slice(1);show(['roue','blackjack','keno','grattage','historique','compte','admin'].includes(h)?h:'roue');
+  const h=location.hash.slice(1);show(['accueil','roue','blackjack','keno','grattage','historique','compte','admin'].includes(h)?h:'accueil');
   bjResume();
   let hideDep=false;try{hideDep=localStorage.getItem('wc-hide-dep')==='1'}catch(e){}
   if(!admin()&&!hideDep)openDep();
