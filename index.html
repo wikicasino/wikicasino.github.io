@@ -66,6 +66,20 @@ label{font-size:14px;display:block;margin-bottom:4px;color:var(--mut)}
 .gcard .go{align-self:flex-start;margin-top:6px;padding:7px 16px;border-radius:999px;background:linear-gradient(180deg,var(--brass-hi),#b8892f);color:#1b1206;font-weight:600;font-size:14px}
 .gcard.off{opacity:.55}.gcard.off .go{background:none;color:var(--mut);box-shadow:inset 0 0 0 1px var(--mut)}
 @media(prefers-reduced-motion:reduce){.gcard{transition:none}.gcard:hover{transform:none}}
+.res .out.win{animation:pop .35s ease-out}.res .out.lose{animation:shake .4s}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+@keyframes shake{20%{transform:translateX(-7px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(2px)}}
+[data-p].enter{animation:fadeIn .22s ease-out}
+@keyframes fadeIn{from{opacity:0;transform:translateY(8px)}}
+.rain{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:60}
+.rain i{position:absolute;top:-26px;width:18px;height:18px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3c4,#e8c872 45%,#a87b22);box-shadow:inset 0 0 0 2px rgba(122,90,28,.6),0 2px 4px rgba(0,0,0,.3);animation:fall linear forwards}
+@keyframes fall{to{transform:translateY(112vh) rotate(540deg)}}
+.tZone.shine::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,231,163,.8) 50%,transparent 70%);transform:translateX(-100%);animation:sweep .6s ease-out forwards;pointer-events:none}
+@keyframes sweep{to{transform:translateX(100%)}}
+.kn.hit{animation:pulse .45s ease-out}
+@keyframes pulse{40%{transform:scale(1.28)}}
+#bal.up{color:var(--brass-hi);transition:color .2s}
+@media(prefers-reduced-motion:reduce){.res .out,[data-p].enter,.kn.hit{animation:none}.tZone.shine::after{display:none}}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--brass);font-weight:500;font-size:13px}
 td.n{text-align:right;white-space:nowrap}
 .cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px}@media(max-width:800px){.cols{grid-template-columns:1fr}}
@@ -97,8 +111,8 @@ td.n{text-align:right;white-space:nowrap}
 .tHead{font:700 italic 22px var(--serif);color:var(--felt-deep);text-align:center;margin-bottom:12px}
 .tZone{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px;border-radius:12px;background:#fffaf0;box-shadow:inset 0 0 0 2px rgba(122,90,28,.35);overflow:hidden}
 .tZone .sym{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px rgba(122,90,28,.25);font-size:clamp(36px,8.5vw,50px);line-height:1}
-.tZone canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;transition:opacity .4s}
-.tZone canvas.gone{opacity:0;pointer-events:none}
+.tZone canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:pointer;transition:opacity .4s,transform .4s,filter .4s}
+.tZone canvas.gone{opacity:0;transform:scale(1.05);filter:blur(3px);pointer-events:none}
 .ticket.idle canvas{cursor:not-allowed}
 .tFoot{text-align:center;font-size:13px;color:#5b5444;margin-top:10px}
 .tPay{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 14px;font-size:15px;color:#cfe0cf}.tPay b{color:var(--brass-hi)}
@@ -427,7 +441,7 @@ $('#depOk').addEventListener('click',closeDep);
 $('#depOpen').addEventListener('click',openDep);
 $('#depOpen2').addEventListener('click',openDep);
 
-function show(v){if(v==='admin'&&!admin())v='accueil';for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v)}
+function show(v){if(v==='admin'&&!admin())v='accueil';for(const s of document.querySelectorAll('[data-p]'))s.hidden=s.dataset.p!==v;for(const b of document.querySelectorAll('#nav button'))b.setAttribute('aria-current',b.dataset.v===v);const cur=document.querySelector('[data-p="'+v+'"]');if(cur){cur.classList.remove('enter');void cur.offsetWidth;cur.classList.add('enter')}}
 $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b){show(b.dataset.v);history.replaceState(null,'','#'+b.dataset.v)}});
 document.addEventListener('click',e=>{
   const g=e.target.closest('.gcard');if(g){show(g.dataset.go);history.replaceState(null,'','#'+g.dataset.go);scrollTo(0,0);return}
@@ -435,7 +449,17 @@ document.addEventListener('click',e=>{
   const c=e.target.closest('.chips button');if(c){const id=c.parentNode.dataset.for,inp=document.getElementById(id);
     const mx={rStake:cfg.wheel_max_bet||200,bjStake:cfg.bj_max_bet||200,kStake:cfg.keno_max_bet||100,tStake:cfg.scratch_max_bet||100}[id];
     inp.value=c.dataset.v==='max'?Math.max(1,Math.min(mx,(me()&&me().balance)||1)):c.dataset.v;inp.dispatchEvent(new Event('input',{bubbles:true}))}});
-function resShow(id,txt,delta,after){const el=$('#'+id);el.innerHTML='<span class="out '+(delta>0?'win':delta<0?'lose':'even')+'">'+esc(txt)+'</span>'+(after!=null?'<small>Solde : '+fmt(after-delta)+' → '+fmt(after)+' W</small>':'')}
+const rm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
+let balShown=null,balRaf=0;
+function setBal(v){v=Number(v)||0;if(v===balShown)return;const el=$('#bal');
+  if(balShown===null||rm()){balShown=v;el.textContent=fmt(v);return}
+  const from=balShown,t0=performance.now();balShown=v;cancelAnimationFrame(balRaf);if(v>from)el.classList.add('up');
+  const step=t=>{const k=Math.min(1,(t-t0)/450),e=1-Math.pow(1-k,3);el.textContent=fmt(Math.round(from+(v-from)*e));if(k<1)balRaf=requestAnimationFrame(step);else el.classList.remove('up')};
+  balRaf=requestAnimationFrame(step)}
+function coinRain(){if(rm())return;const box=document.createElement('div');box.className='rain';box.setAttribute('aria-hidden','true');
+  for(let i=0;i<28;i++){const c=document.createElement('i');const sz=12+Math.random()*10;c.style.cssText='left:'+(Math.random()*100)+'%;width:'+sz+'px;height:'+sz+'px;animation-duration:'+(0.9+Math.random()*0.6)+'s;animation-delay:'+(Math.random()*0.35)+'s';box.appendChild(c)}
+  document.body.appendChild(box);setTimeout(()=>box.remove(),2000)}
+function resShow(id,txt,delta,after,big){if(big&&delta>0)coinRain();const el=$('#'+id);el.innerHTML='<span class="out '+(delta>0?'win':delta<0?'lose':'even')+'">'+esc(txt)+'</span>'+(after!=null?'<small>Solde : '+fmt(after-delta)+' → '+fmt(after)+' W</small>':'')}
 
 // ---------- Connexion ----------
 let signup=false;
@@ -553,7 +577,7 @@ $('#rGo').addEventListener('click',async()=>{
   await sleep(matchMedia('(prefers-reduced-motion: reduce)').matches?100:4200);
   busy=false;freezeBal=null;render();if(redrawLater){redrawLater=false;drawWheel()}
   const d=data.payout-st;
-  resShow('rRes',data.payout>0?xm(data.mult)+' : tu récupères '+fmt(data.payout)+' W ('+(d>=0?'+':'')+fmt(d)+')':'x0 : perdu ('+fmt(st)+' W)',d,data.balance);
+  resShow('rRes',data.payout>0?xm(data.mult)+' : tu récupères '+fmt(data.payout)+' W ('+(d>=0?'+':'')+fmt(d)+')':'x0 : perdu ('+fmt(st)+' W)',d,data.balance,Number(data.mult)>=5);
   load();
 });
 
@@ -640,7 +664,7 @@ $('#kGo').addEventListener('click',async()=>{
   const fast=matchMedia('(prefers-reduced-motion: reduce)').matches;
   for(const n of data.draw){kDraw.push(n);kRender();await sleep(fast?10:130)}
   busy=false;freezeBal=null;render();
-  resShow('kRes',data.hits+' trouvé'+(data.hits>1?'s':'')+' sur '+data.picks.length+(data.payout>0?' : x'+String(data.mult).replace('.',',')+', +'+fmt(data.payout-st)+' W':' : perdu (−'+fmt(st)+' W)'),data.payout-st,data.balance);
+  resShow('kRes',data.hits+' trouvé'+(data.hits>1?'s':'')+' sur '+data.picks.length+(data.payout>0?' : x'+String(data.mult).replace('.',',')+', +'+fmt(data.payout-st)+' W':' : perdu (−'+fmt(st)+' W)'),data.payout-st,data.balance,Number(data.mult)>=5);
   load();
 });
 
@@ -683,12 +707,12 @@ function tView(){
 }
 function tPayRender(){const st=Math.max(1,Math.floor(Number($('#tStake').value)||0));
   $('#tPay').innerHTML=(cfg[TG[tGame].pay]||[]).map(e=>'<li><b>x'+e.m+'</b> '+(Number(e.m)===1?'remboursé':'soit '+tW(st,e.m))+'</li>').join('')}
-function tReveal(){const cv=$('#tCells canvas');if(!cv||cv.classList.contains('gone')||!tRes)return;cv.classList.add('gone');tDone()}
+function tReveal(){const cv=$('#tCells canvas');if(!cv||cv.classList.contains('gone')||!tRes)return;cv.classList.add('gone');cv.parentNode.classList.add('shine');tDone()}
 function tDone(){const r=tRes,st=r.stake;tRes=null;$('#tAll').hidden=true;$('#tTicket').classList.add('idle');
   if(r.mult>0){if(r.game==='banco')document.querySelectorAll('#tCells .amt').forEach(el=>{if(Number(el.dataset.m)===Number(r.mult))el.classList.add('hit')});
     else if(r.game==='astro')document.querySelectorAll('#tCells .mine').forEach(el=>el.classList.add('hit'));
     else{const h=document.querySelectorAll('#tCells .tHand');if(h[1])h[1].classList.add('hit')}}
-  resShow('tRes',r.payout>0?(Number(r.mult)===1?'Ticket remboursé':'Gagné : x'+r.mult+', +'+fmt(r.payout-st)+' W'):'Perdu (−'+fmt(st)+' W)',r.payout-st,r.balance);
+  resShow('tRes',r.payout>0?(Number(r.mult)===1?'Ticket remboursé':'Gagné : x'+r.mult+', +'+fmt(r.payout-st)+' W'):'Perdu (−'+fmt(st)+' W)',r.payout-st,r.balance,Number(r.mult)>=5);
   busy=false;freezeBal=null;render();load()}
 $('#tAll').addEventListener('click',tReveal);
 $('#tSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b||b.dataset.g===tGame)return;
@@ -711,7 +735,7 @@ tView();tBuild();
 // ---------- Affichage ----------
 function render(){
   document.querySelectorAll('.gcard').forEach(g=>{const off=cfg[g.dataset.k]===false;g.classList.toggle('off',off);g.querySelector('.go').textContent=off?'Fermé pour le moment':'Jouer'});
-  $('#bal').textContent=fmt(freezeBal??me().balance);
+  setBal(freezeBal??me().balance);
   $('#rInfo').textContent=cfg.wheel_on===false?'La roue est fermée pour le moment.':'Mise maximum '+fmt(cfg.wheel_max_bet||200)+' W.';
   const act=me().status!=='pending'&&me().status!=='refused';
   $('#pendingBox').hidden=act;
