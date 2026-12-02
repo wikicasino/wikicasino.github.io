@@ -76,7 +76,7 @@ td.n{text-align:right;white-space:nowrap}
 .kn.hit{background:linear-gradient(180deg,var(--brass-hi),#b8892f);color:#1b1206;border-color:var(--brass-hi);box-shadow:0 0 0 3px rgba(232,200,114,.35)}
 .kPay{font-size:14px;color:#cfe0cf;margin:0}.kPay b{color:var(--brass-hi)}
 @media(max-width:520px){.kGrid{gap:3px}.kn{font-size:12px}}
-.ticket{width:min(360px,86vw);background:linear-gradient(160deg,#f7efd9,#e9dcb8);color:#1b1206;border-radius:16px;padding:18px 18px 14px;box-shadow:0 0 0 2px var(--brass),0 0 0 7px var(--wood),0 18px 40px rgba(0,0,0,.5)}
+.ticket{width:min(360px,100%);background:linear-gradient(160deg,#f7efd9,#e9dcb8);color:#1b1206;border-radius:16px;padding:18px 18px 14px;box-shadow:0 0 0 2px var(--brass),0 0 0 7px var(--wood),0 18px 40px rgba(0,0,0,.5)}
 .tHead{font:700 italic 22px var(--serif);color:var(--felt-deep);text-align:center;margin-bottom:12px}
 .tZone{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:10px;border-radius:12px;background:#fffaf0;box-shadow:inset 0 0 0 2px rgba(122,90,28,.35);overflow:hidden}
 .tZone .sym{aspect-ratio:1;display:grid;place-items:center;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px rgba(122,90,28,.25);font-size:clamp(36px,8.5vw,50px);line-height:1}
@@ -85,6 +85,20 @@ td.n{text-align:right;white-space:nowrap}
 .ticket.idle canvas{cursor:not-allowed}
 .tFoot{text-align:center;font-size:13px;color:#5b5444;margin-top:10px}
 .tPay{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:4px 14px;font-size:15px;color:#cfe0cf}.tPay b{color:var(--brass-hi)}
+.tZone .sym.amt{aspect-ratio:auto;min-height:64px;padding:4px;font:700 clamp(17px,4.4vw,22px)/1.1 var(--serif);color:#1b1206;font-variant-numeric:lining-nums;text-align:center}
+.tZone .sym.zod{font-family:"Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",var(--serif);color:var(--felt-deep);font-size:clamp(30px,8vw,42px)}
+.tZone .gain{grid-column:1/-1;min-height:38px;padding:6px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px rgba(122,90,28,.25);text-align:center;font:700 19px var(--serif);color:#1b1206;font-variant-numeric:lining-nums}
+.tZone.blackjack{grid-template-columns:1fr}
+.tHand{display:flex;align-items:center;gap:12px;min-height:78px;padding:4px 10px;border-radius:10px;background:#fff;box-shadow:inset 0 0 0 1px rgba(122,90,28,.25)}
+.tHand .who{flex:0 0 72px;font:500 14px Jost,sans-serif;color:#5b5444}.tHand .who b{display:block;font:700 24px var(--serif);color:#1b1206;font-variant-numeric:lining-nums}
+.tHand .mini{display:flex}
+.tZone .card{width:48px;height:68px;box-shadow:0 2px 5px rgba(0,0,0,.25),inset 0 0 0 1px rgba(0,0,0,.12)}
+.tZone .card+.card{margin-left:-12px}
+.tZone .card .mid{font-size:22px}.tZone .card .tl{top:3px;left:5px;font-size:12px}
+.tZone .hit{background:#ffe7a3;box-shadow:inset 0 0 0 2px #b8892f}
+#tSign{background:var(--ivory);color:#1b1206;border:0;font-weight:600}
+.tSignShow{margin:-4px 0 10px;text-align:center;font:500 15px Jost,sans-serif;color:#5b5444}
+.tSignShow b{font:400 22px "Segoe UI Symbol","Noto Sans Symbols 2","Apple Symbols",var(--serif);color:var(--felt-deep);vertical-align:-2px}
 @media(prefers-reduced-motion:reduce){.tZone canvas{transition:none}}
 .bjActs{display:flex;gap:8px;flex-wrap:wrap}.bjActs .big{flex:1 1 30%;padding-inline:12px}
 .big.alt{background:transparent;color:var(--ivory);box-shadow:inset 0 0 0 2px var(--brass-hi)}
@@ -204,13 +218,16 @@ dialog.placard p{margin:0 0 12px}
   <section class="band" data-p="grattage" hidden>
     <div class="stage">
       <div class="slot"><div class="ticket idle" id="tTicket">
-        <div class="tHead">Ticket Wiki Casino</div>
+        <div class="tHead" id="tHead">Banco</div>
+        <div class="tSignShow" id="tSignShow" hidden></div>
         <div class="tCells" id="tCells"></div>
-        <div class="tFoot">3 symboles identiques = gagné</div>
+        <div class="tFoot" id="tFoot"></div>
       </div></div>
       <div class="ctrl">
         <h2>Tickets à gratter</h2>
+        <div class="seg" id="tSeg" role="group" aria-label="Choix du ticket"><button type="button" data-g="banco" aria-pressed="true">Banco</button><button type="button" data-g="astro" aria-pressed="false">Astro</button><button type="button" data-g="blackjack" aria-pressed="false">Black Jack</button></div>
         <p id="tInfo"></p>
+        <div id="tSignBox" hidden><label for="tSign">Ton signe</label><select id="tSign"></select></div>
         <ul class="tPay" id="tPay"></ul>
         <div><label for="tStake">Prix du ticket (wikibidous)</label><input id="tStake" type="number" min="1" step="1" value="10" inputmode="numeric"></div>
         <button class="big" id="tBuy">Acheter un ticket</button>
@@ -414,7 +431,7 @@ async function load(){
   const [p,pl,cf,wd]=await Promise.all([
     sb.from('profiles').select('id,pseudo,balance,is_admin,wm_username,status,status_note'),
     sb.from('plays').select('user_id,mode,cost,payout,card_name,created_at').in('mode',['roue','blackjack','keno','grattage']).order('created_at',{ascending:false}).limit(300),
-    sb.from('config').select('wheel_on,wheel_max_bet,welcome_bonus,wheel_odds,bj_on,bj_max_bet,bj_natural,bj_h17,bj_push22,bj_double_1011,keno_on,keno_max_bet,keno_pay,scratch_on,scratch_max_bet,scratch_pay').eq('id',1).maybeSingle(),
+    sb.from('config').select('wheel_on,wheel_max_bet,welcome_bonus,wheel_odds,bj_on,bj_max_bet,bj_natural,bj_h17,bj_push22,bj_double_1011,keno_on,keno_max_bet,keno_pay,scratch_on,scratch_max_bet,banco_pay,astro_pay,bjt_pay').eq('id',1).maybeSingle(),
     sb.from('withdrawals').select('*').order('created_at',{ascending:false}).limit(50)]);
   const err=p.error||pl.error||cf.error||wd.error;if(err){toast('Chargement impossible : '+errMsg(err));return}
   profiles=Object.fromEntries(p.data.map(x=>[x.id,x]));plays=pl.data;if(cf.data)cfg=cf.data;myWd=wd.data.filter(w=>w.user_id===uid);drawWheel();
@@ -589,13 +606,26 @@ $('#kGo').addEventListener('click',async()=>{
 });
 
 // ---------- Tickets à gratter ----------
-const SYM={couronne:'👑',diamant:'💎',cloche:'🔔',citron:'🍋',cerise:'🍒'};
-let tRes=null;
-function tCover(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=(r.width||320)*d;cv.height=(r.height||110)*d;
+const ZOD=[['♈','Bélier'],['♉','Taureau'],['♊','Gémeaux'],['♋','Cancer'],['♌','Lion'],['♍','Vierge'],['♎','Balance'],['♏','Scorpion'],['♐','Sagittaire'],['♑','Capricorne'],['♒','Verseau'],['♓','Poissons']];
+const zg=i=>ZOD[i][0]+'︎';
+const TG={banco:{name:'Banco',pay:'banco_pay',foot:'3 montants identiques = tu gagnes ce montant'},astro:{name:'Astro',pay:'astro_pay',foot:'Ton signe dans la grille = tu gagnes le gain'},blackjack:{name:'Black Jack',pay:'bjt_pay',foot:'Bats le croupier sans dépasser 21 = tu gagnes le gain'}};
+let tRes=null,tGame='banco',tSign=0;
+try{const v=JSON.parse(localStorage.getItem('wc-ticket')||'{}');if(TG[v.g])tGame=v.g;if(v.s>=0&&v.s<12)tSign=v.s|0}catch(e){}
+const tSave=()=>{try{localStorage.setItem('wc-ticket',JSON.stringify({g:tGame,s:tSign}))}catch(e){}};
+const tW=(st,m)=>fmt(Math.floor(st*m))+' W';
+$('#tSign').innerHTML=ZOD.map((z,i)=>'<option value="'+i+'">'+z[0]+'︎ '+z[1]+'</option>').join('');
+function tInner(d,st){
+  if(tGame==='banco')return d?d.cells.map(m=>'<span class="sym amt" data-m="'+m+'">'+tW(st,m)+'</span>').join(''):'<span class="sym amt"></span>'.repeat(6);
+  const gain='<span class="gain">'+(d?'Gain : '+tW(st,d.gain):'')+'</span>';
+  if(tGame==='astro')return (d?d.signs.map(i=>'<span class="sym zod'+(i===d.sign?' mine':'')+'" role="img" aria-label="'+ZOD[i][1]+'">'+zg(i)+'</span>').join(''):'<span class="sym zod"></span>'.repeat(6))+gain;
+  const hand=(who,c,t)=>'<div class="tHand"><span class="who">'+who+(c?' <b>'+t+'</b>':'')+'</span><div class="mini">'+(c?c.map(x=>cardHTML(x,false)).join(''):'')+'</div></div>';
+  return hand('Croupier',d&&d.dealer,d&&d.dt)+hand('Toi',d&&d.player,d&&d.pt)+gain;
+}
+function tCover(cv){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;cv.width=(r.width||320)*d;cv.height=(r.height||220)*d;
   const c=cv.getContext&&cv.getContext('2d');if(!c)return;const g=c.createLinearGradient(0,0,cv.width,cv.height);g.addColorStop(0,'#c9c9c9');g.addColorStop(.5,'#ececec');g.addColorStop(1,'#a9a9a9');
   c.globalCompositeOperation='source-over';c.fillStyle=g;c.fillRect(0,0,cv.width,cv.height);c.fillStyle='rgba(60,60,60,.55)';c.font=(15*d)+'px Jost,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText('GRATTE ICI',cv.width/2,cv.height/2)}
 function tCleared(cv){const c=cv.getContext('2d'),px=c.getImageData(0,0,cv.width,cv.height).data;let n=0,clear=0;for(let k=3;k<px.length;k+=244){n++;if(px[k]<128)clear++}return clear/n}
-function tBuild(){$('#tCells').innerHTML='<div class="tZone"><span class="sym"></span><span class="sym"></span><span class="sym"></span><canvas></canvas></div>';
+function tBuild(d,st){$('#tCells').innerHTML='<div class="tZone '+tGame+'">'+tInner(d,st)+'<canvas></canvas></div>';
   const cv=$('#tCells canvas');tCover(cv);let down=false,moves=0;
   const scr=e=>{if(!tRes||cv.classList.contains('gone'))return;const r=cv.getBoundingClientRect(),d=cv.width/r.width,c=cv.getContext('2d');
     c.globalCompositeOperation='destination-out';c.fillStyle='#000';c.beginPath();c.arc((e.clientX-r.left)*d,(e.clientY-r.top)*d,24*d,0,7);c.fill();
@@ -605,22 +635,39 @@ function tBuild(){$('#tCells').innerHTML='<div class="tZone"><span class="sym"><
   const up=()=>{down=false;if(tRes&&!cv.classList.contains('gone')&&tCleared(cv)>.5)tReveal()};
   cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
 }
+function tView(){
+  $('#tHead').textContent=TG[tGame].name;$('#tFoot').textContent=TG[tGame].foot;
+  document.querySelectorAll('#tSeg button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.g===tGame)));
+  $('#tSignBox').hidden=tGame!=='astro';$('#tSign').value=String(tSign);
+  const sg=tRes&&tRes.game==='astro'?tRes.sign:tSign;
+  $('#tSignShow').hidden=tGame!=='astro';$('#tSignShow').innerHTML='Ton signe : <b>'+zg(sg)+'</b> '+ZOD[sg][1];
+}
+function tPayRender(){const st=Math.max(1,Math.floor(Number($('#tStake').value)||0));
+  $('#tPay').innerHTML=(cfg[TG[tGame].pay]||[]).map(e=>'<li><b>x'+e.m+'</b> '+(Number(e.m)===1?'remboursé':'soit '+tW(st,e.m))+'</li>').join('')}
 function tReveal(){const cv=$('#tCells canvas');if(!cv||cv.classList.contains('gone')||!tRes)return;cv.classList.add('gone');tDone()}
 function tDone(){const r=tRes,st=r.stake;tRes=null;$('#tAll').hidden=true;$('#tTicket').classList.add('idle');
+  if(r.mult>0){if(r.game==='banco')document.querySelectorAll('#tCells .amt').forEach(el=>{if(Number(el.dataset.m)===Number(r.mult))el.classList.add('hit')});
+    else if(r.game==='astro')document.querySelectorAll('#tCells .mine').forEach(el=>el.classList.add('hit'));
+    else{const h=document.querySelectorAll('#tCells .tHand');if(h[1])h[1].classList.add('hit')}}
   $('#tRes').textContent=r.payout>0?(Number(r.mult)===1?'Ticket remboursé':'Gagné : x'+r.mult+', +'+fmt(r.payout-st)+' W'):'Perdu (−'+fmt(st)+' W)';
   busy=false;freezeBal=null;render();load()}
 $('#tAll').addEventListener('click',tReveal);
+$('#tSeg').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(!b||b.dataset.g===tGame)return;
+  if(tRes||busy)return toast('Gratte d\'abord ton ticket');
+  tGame=b.dataset.g;tSave();$('#tRes').textContent='';tView();tBuild();render()});
+$('#tSign').addEventListener('change',()=>{tSign=Number($('#tSign').value)||0;tSave();tView()});
+$('#tStake').addEventListener('input',tPayRender);
 $('#tBuy').addEventListener('click',async()=>{
-  const st=Math.floor(Number($('#tStake').value)||0);if(busy||st<1)return;
+  const st=Math.floor(Number($('#tStake').value)||0);if(busy||tRes||st<1)return;
   busy=true;freezeBal=me().balance-st;$('#tRes').textContent='';render();
-  const{data,error}=await sb.rpc('scratch_play',{p_stake:st});
+  const args={p_game:tGame,p_stake:st};if(tGame==='astro')args.p_sign=tSign;
+  const{data,error}=await sb.rpc('ticket_play',args);
   if(error){busy=false;freezeBal=null;toast(errMsg(error));render();return}
   if(profiles[uid])profiles[uid].balance=data.balance;
-  tBuild();document.querySelectorAll('#tCells .sym').forEach((el,i)=>{el.textContent=SYM[data.cells[i]]||'?'});
-  tRes={...data,stake:st};$('#tTicket').classList.remove('idle');$('#tAll').hidden=false;
-  $('#tRes').textContent='Gratte le ticket !';
+  tRes={...data,stake:st};tView();tBuild(data,st);$('#tTicket').classList.remove('idle');$('#tAll').hidden=false;
+  $('#tRes').textContent='Gratte le ticket !';render();
 });
-tBuild();
+tView();tBuild();
 
 // ---------- Affichage ----------
 function render(){
@@ -635,8 +682,9 @@ function render(){
   $('#bjDeal').disabled=busy||!act||cfg.bj_on===false||(me().balance||0)<1;
   $('#kInfo').textContent=cfg.keno_on===false?'Le keno est fermé pour le moment.':'Choisis de 1 à 10 numéros. 20 boules sont tirées. Mise maximum '+fmt(cfg.keno_max_bet||100)+' W.';
   $('#tInfo').textContent=cfg.scratch_on===false?'Les tickets à gratter sont fermés pour le moment.':'Achète un ticket puis gratte-le. Prix maximum '+fmt(cfg.scratch_max_bet||100)+' W.';
-  $('#tPay').innerHTML=(cfg.scratch_pay||[]).map(e=>'<li>'+SYM[e.s].repeat(3)+' <b>'+(Number(e.m)===1?'remboursé':'x'+e.m)+'</b></li>').join('');
-  $('#tBuy').disabled=busy||!act||cfg.scratch_on===false||(me().balance||0)<1;
+  tPayRender();
+  $('#tBuy').disabled=busy||!!tRes||!act||cfg.scratch_on===false||(me().balance||0)<1;
+  $('#tSign').disabled=busy||!!tRes;
   kRender();$('#kGo').disabled=busy||!act||cfg.keno_on===false||!kPicks.size||(me().balance||0)<1;
   if(bj&&bj.status==='playing')$('#bjDouble').disabled=busy||!bj.can_double||(me().balance||0)<bj.stake;
   $('#hist').innerHTML=plays.length?plays.slice(0,100).map(p=>{const n=(p.payout||0)-p.cost;return '<tr><td>'+esc(nm(p.user_id))+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+esc(String(p.card_name||'').replace('.',','))+'</td><td class="n">'+(n>=0?'+':'')+fmt(n)+'</td></tr>'}).join(''):"<tr><td colspan='4' class='note'>Personne n'a encore joué.</td></tr>";
