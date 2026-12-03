@@ -393,7 +393,7 @@ dialog.placard p{margin:0 0 12px}
         <p class="note">Les tickets rendent environ 70 % des mises aux joueurs : tu gardes environ 30 %. 3 tickets sur 10 gagnent quelque chose.</p>
         <h3>Plinko</h3>
         <div class="row"><div><label for="sPlk">État</label><select id="sPlk"><option value="1">Ouvert</option><option value="0">Fermé</option></select></div><div><label for="sPlkMax">Mise maximum</label><input id="sPlkMax" type="number" min="10" step="1"></div></div>
-        <p class="note">Le plinko rend environ 66 % des mises aux joueurs : tu gardes environ 34 %. La case du centre (x0) tombe une fois sur 4,4. Mise minimum 10 W.</p>
+        <p class="note">Le plinko rend environ 75 % des mises aux joueurs : tu gardes environ 25 %. La case du centre (x0) tombe une fois sur 4,4. Mise minimum 10 W.</p>
         <p><button class="btn pri" id="sSave">Enregistrer</button></p>
         <p class="note" id="wheelInfo"></p>
         <h3>Chances des gros gains</h3>
@@ -644,7 +644,7 @@ $('#cSave').addEventListener('click',async()=>{const v=id=>Math.floor(Number($(i
   if(!error)cDirty=false;toast(error?errMsg(error):'Concours enregistré');loadRace()});
 // ---------- Plinko ----------
 const PK_ROWS=12,pkCv=$('#pkCv'),pkCtx=pkCv.getContext&&pkCv.getContext('2d');let pkG=null,pkBalls=[],pkPending=0,pkFlash={},pkSlotHit={},pkRaf=0;
-const pkPay=()=>cfg.plinko_pay||[100,10,3,1.6,0.7,0.3,0,0.3,0.7,1.6,3,10,100];
+const pkPay=()=>cfg.plinko_pay||[100,10,3,1.6,0.9,0.4,0,0.4,0.9,1.6,3,10,100];
 const pkLbl=m=>'x'+String(m).replace('.',',');
 function pkCol(m){return m>=50?['#ff5a5f','#fff']:m>=10?['#ff8a3d','#1b1206']:m>=3?['#f2b84b','#1b1206']:m>=1.5?['#e8d27a','#1b1206']:m>=1?['#b9d98a','#1b1206']:m>=0.5?['#6fbf9a','#0b1f18']:m>0?['#3f8a73','#e8f3ec']:['#26332e','#a9b9a6']}
 function pkGeom(){const w=pkCv.clientWidth||520,h=w*0.92,d=window.devicePixelRatio||1;pkCv.width=w*d;pkCv.height=h*d;
