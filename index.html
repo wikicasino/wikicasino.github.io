@@ -79,6 +79,14 @@ label{font-size:14px;display:block;margin-bottom:4px;color:var(--mut)}
 .kn.hit{animation:pulse .45s ease-out}
 @keyframes pulse{40%{transform:scale(1.28)}}
 #bal.up{color:var(--brass-hi);transition:color .2s}
+.race{margin:0 0 22px;padding:20px 22px;border:1px solid var(--brass);border-radius:20px;background:linear-gradient(160deg,rgba(232,200,114,.12),rgba(0,0,0,.2))}
+.race h3{margin:0;font:700 24px var(--serif);color:var(--brass-hi)}.race .when{color:var(--ivory);font-weight:500}
+.race .rule{margin:4px 0 14px;color:#cfe0cf;font-size:15px}
+.race ol{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.race li{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;background:rgba(0,0,0,.22)}
+.race li .n{flex:1;font-weight:600}.race li b{font-variant-numeric:tabular-nums;color:var(--ivory)}.race li em{font-style:normal;color:var(--brass-hi);font-weight:600;min-width:74px;text-align:right}
+.race li.empty .n{color:var(--mut);font-weight:400}.race li.me{box-shadow:inset 0 0 0 1px var(--brass-hi)}
+.race .mine{margin:12px 0 0;font-weight:600;color:var(--ivory)}.race .last{margin:8px 0 0;color:var(--mut);font-size:14px}
 @media(prefers-reduced-motion:reduce){.res .out,[data-p].enter,.kn.hit{animation:none}.tZone.shine::after{display:none}}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--brass);font-weight:500;font-size:13px}
 td.n{text-align:right;white-space:nowrap}
@@ -204,6 +212,7 @@ dialog.placard p{margin:0 0 12px}
   <p class="band" id="pendingBox" hidden style="padding-bottom:0"><span class="box" style="display:block" id="pendingMsg"></span></p>
   <section class="band" data-p="accueil" hidden>
     <div class="homeHead"><h2>Choisis ton jeu</h2><p>Mise tes wikibidous, gagne, et retire tes gains quand tu veux depuis Compte.</p></div>
+    <div class="race" id="race" hidden aria-live="polite"></div>
     <div class="games">
       <button type="button" class="gcard" data-go="roue" data-k="wheel_on"><span class="ico" aria-hidden="true">🎡</span><b>La roue</b><span class="d">Lance la roue : ta mise est multipliée par la case où elle s'arrête, de x0 à x25.</span><span class="go">Jouer</span></button>
       <button type="button" class="gcard" data-go="blackjack" data-k="bj_on"><span class="ico" aria-hidden="true">🃏</span><b>Blackjack</b><span class="d">Approche-toi de 21 sans le dépasser et fais mieux que le croupier.</span><span class="go">Jouer</span></button>
@@ -336,6 +345,12 @@ dialog.placard p{margin:0 0 12px}
         <h2>Joueurs</h2>
         <p class="note">Correction manuelle d'un solde : + pour créditer, − pour débiter.</p>
         <table class="stack"><thead><tr><th>Joueur</th><th>WikiMasters</th><th>Statut</th><th>Solde</th><th>Montant</th></tr></thead><tbody id="plist"></tbody></table>
+      </div>
+      <div class="box">
+        <h2>Course de la semaine</h2>
+        <div class="row"><div><label for="cOn">État</label><select id="cOn"><option value="1">Active</option><option value="0">Désactivée</option></select></div><div><label for="cP1">1er (W)</label><input id="cP1" type="number" min="0" step="1" inputmode="numeric"></div><div><label for="cP2">2e (W)</label><input id="cP2" type="number" min="0" step="1" inputmode="numeric"></div><div><label for="cP3">3e (W)</label><input id="cP3" type="number" min="0" step="1" inputmode="numeric"></div></div>
+        <p><button class="btn pri" id="cSave">Enregistrer le concours</button></p>
+        <p class="note">Classement au total misé, tous jeux confondus, du lundi 0 h au dimanche 22 h. Le podium est payé automatiquement. Un changement de prix s'applique au prochain paiement.</p>
       </div>
       <div class="box">
         <h2>Roue</h2>
@@ -501,6 +516,7 @@ async function load(){
   $('#navAdmin').hidden=!admin();render();
   if(histView==='top')loadTop();
   if(admin())loadAdmin();
+  loadRace();
 }
 async function loadAdmin(){
   const[a,st]=await Promise.all([sb.from('admin_settings').select('*').eq('id',1).maybeSingle(),sb.rpc('admin_profit_stats',{p_days:30})]);
@@ -559,6 +575,25 @@ function oddsPreview(){
   el.textContent=P['0']<0?'Total au-dessus de 100 % : baisse une des chances.':'Case x0 (perdu) : '+pct(P['0'])+'. Retour joueurs : '+pct(rtp)+(rtp>=100?'. Attention : au-dessus de 100 %, tu perds des wikibidous sur le long terme.':'. Tu gardes '+pct(100-rtp)+' des mises en moyenne.');
   el.style.color=rtp>=100||P['0']<0?'#ff8a8a':'';
 }
+let race=null,cDirty=false;
+async function loadRace(){const{data,error}=await sb.rpc('contest_board');if(!error){race=data;raceRender()}}
+function raceRender(){const el=$('#race');if(!race)return;
+  if(admin()&&!cDirty){$('#cOn').value=race.on?'1':'0';['#cP1','#cP2','#cP3'].forEach((id,i)=>$(id).value=race.prizes[i]??0)}
+  if(!race.on){el.hidden=true;return}el.hidden=false;
+  const left=Math.max(0,new Date(race.end)-Date.now()),d=Math.floor(left/864e5),h=Math.floor(left%864e5/36e5),mn=Math.floor(left%36e5/6e4);
+  const name=id=>esc((profiles[id]&&profiles[id].pseudo)||'?'),med=['🥇','🥈','🥉'],rows=race.rows||[];
+  const li=[0,1,2].map(i=>{const r=rows[i],pz='+'+fmt(race.prizes[i]||0)+' W';
+    return r?'<li'+(r.user_id===uid?' class="me"':'')+'><span class="n">'+med[i]+' '+name(r.user_id)+'</span><b>'+fmt(r.wagered)+' W</b><em>'+pz+'</em></li>':'<li class="empty"><span class="n">'+med[i]+' Place libre</span><em>'+pz+'</em></li>'}).join('');
+  const k=rows.findIndex(r=>r.user_id===uid),my=k>=0?rows[k].wagered:0;
+  const mine=k>=0&&k<3?(k===0?'Tu es en tête avec '+fmt(my)+' W misés. Garde ta place !':'Tu es '+(k+1)+'e avec '+fmt(my)+' W misés. Le '+k+(k===1?'er':'e')+' est à '+fmt(rows[k-1].wagered-my+1)+' W.')
+    :rows.length<3?'Mise n\'importe quel montant pour entrer sur le podium.':'Toi : '+(k>=0?(k+1)+'e, ':'')+fmt(my)+' W misés. Encore '+fmt(rows[2].wagered-my+1)+' W pour entrer sur le podium.';
+  const last=race.last&&race.last.length?'<p class="last">Semaine dernière : '+race.last.map(r=>med[r.rank-1]+' '+name(r.user_id)+(r.prize?' (+'+fmt(r.prize)+' W)':'')).join(', ')+'</p>':'';
+  el.innerHTML='<h3>🏁 Course de la semaine <span class="when">· fin dans '+(d?d+' j ':'')+h+' h'+(d?'':' '+mn+' min')+'</span></h3><p class="rule">Chaque wikibidou misé compte, gagné ou perdu. Le podium est payé automatiquement dimanche à 22 h.</p><ol>'+li+'</ol><p class="mine">'+mine+'</p>'+last}
+setInterval(raceRender,60000);
+for(const id of ['#cOn','#cP1','#cP2','#cP3'])$(id).addEventListener('input',()=>{cDirty=true});
+$('#cSave').addEventListener('click',async()=>{const v=id=>Math.floor(Number($(id).value)||0);
+  const{error}=await sb.rpc('admin_set_contest',{p_on:$('#cOn').value==='1',p1:v('#cP1'),p2:v('#cP2'),p3:v('#cP3')});
+  if(!error)cDirty=false;toast(error?errMsg(error):'Concours enregistré');loadRace()});
 let oDirty=false;
 for(const id of ['#oX5','#oX10','#oX25'])$(id).addEventListener('input',()=>{oDirty=true;oddsPreview()});
 $('#oSave').addEventListener('click',async()=>{
