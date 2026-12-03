@@ -86,6 +86,9 @@ label{font-size:14px;display:block;margin-bottom:4px;color:var(--mut)}
 .race li{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:12px;background:rgba(0,0,0,.22)}
 .race li .n{flex:1;font-weight:600}.race li b{font-variant-numeric:tabular-nums;color:var(--ivory)}.race li em{font-style:normal;color:var(--brass-hi);font-weight:600;min-width:74px;text-align:right}
 .race li.empty .n{color:var(--mut);font-weight:400}.race li.me{box-shadow:inset 0 0 0 1px var(--brass-hi)}
+.pchart{position:relative;margin:6px 0 18px}.pchart svg{display:block;width:100%;height:auto}
+.pleg{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 8px;font-size:14px;color:#cfe0cf}.pleg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.ptip{position:absolute;top:0;pointer-events:none;padding:8px 10px;border-radius:10px;background:#0b1f18;border:1px solid var(--brass);font-size:13px;line-height:1.5;white-space:nowrap;transform:translateX(-50%)}
 .race .mine{margin:12px 0 0;font-weight:600;color:var(--ivory)}.race .last{margin:8px 0 0;color:var(--mut);font-size:14px}
 @media(prefers-reduced-motion:reduce){.res .out,[data-p].enter,.kn.hit{animation:none}.tZone.shine::after{display:none}}
 table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}th{color:var(--brass);font-weight:500;font-size:13px}
@@ -334,6 +337,9 @@ dialog.placard p{margin:0 0 12px}
     <div class="box" style="margin-bottom:28px">
       <h2>Bénéfices</h2>
       <div class="kpis" id="kpis"><p class="note">Chargement…</p></div>
+      <h3>Évolution depuis le début</h3>
+      <div class="pleg"><span><i style="background:var(--brass-hi)"></i>Bénéfice réel</span><span><i style="background:#7fc8a9"></i>Bénéfice des jeux</span></div>
+      <div class="pchart" id="pChart"><p class="note">Chargement…</p></div>
       <p class="note">Bénéfice réel = wikibidous reçus en dépôts − wikibidous envoyés en retraits − ce que tu dois encore aux joueurs (soldes + retraits en attente). Ton propre compte n'est pas compté.</p>
       <div class="cols">
         <div><h3>Par jour (30 derniers jours)</h3><table class="stack"><thead><tr><th>Jour</th><th>Parties</th><th>Misé</th><th>Payé</th><th>Bénéfice</th></tr></thead><tbody id="pDays"></tbody></table></div>
@@ -518,7 +524,8 @@ async function load(){
   if(admin())loadAdmin();
   loadRace();
 }
-async function loadAdmin(){
+async function loadSeries(){const{data,error}=await sb.rpc('admin_profit_series');if(!error){series=data;drawSeries()}}
+async function loadAdmin(){loadSeries();
   const[a,st]=await Promise.all([sb.from('admin_settings').select('*').eq('id',1).maybeSingle(),sb.rpc('admin_profit_stats',{p_days:30})]);
   if(!a.error)alertCfg=a.data;if(!st.error)stats=st.data;renderAdmin();
 }
@@ -575,7 +582,26 @@ function oddsPreview(){
   el.textContent=P['0']<0?'Total au-dessus de 100 % : baisse une des chances.':'Case x0 (perdu) : '+pct(P['0'])+'. Retour joueurs : '+pct(rtp)+(rtp>=100?'. Attention : au-dessus de 100 %, tu perds des wikibidous sur le long terme.':'. Tu gardes '+pct(100-rtp)+' des mises en moyenne.');
   el.style.color=rtp>=100||P['0']<0?'#ff8a8a':'';
 }
-let race=null,cDirty=false;
+let race=null,cDirty=false,series=null;
+function drawSeries(){const box=$('#pChart');if(!series||!series.length){box.innerHTML='<p class="note">Pas encore de données.</p>';return}
+  const W=720,H=260,L=64,R=12,T=12,B=28,n=series.length,vals=series.flatMap(x=>[x.real,x.game]);
+  let lo=Math.min(0,...vals),hi=Math.max(0,...vals);if(hi===lo)hi=lo+1;const pad=(hi-lo)*.08;lo-=pad;hi+=pad;
+  const X=i=>L+(n===1?(W-L-R)/2:i*(W-L-R)/(n-1)),Y=v=>T+(hi-v)*(H-T-B)/(hi-lo);
+  const path=k=>series.map((x,i)=>(i?'L':'M')+X(i).toFixed(1)+' '+Y(x[k]).toFixed(1)).join('');
+  const dfmt=d=>new Date(d+'T12:00:00').toLocaleDateString('fr-FR',{day:'numeric',month:'short'});
+  const ticks=[hi-pad,(hi+lo)/2,lo+pad].concat(lo<0&&hi>0?[0]:[]);
+  const last=series[n-1];
+  box.innerHTML='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="Bénéfice réel '+sg(last.real)+' W, bénéfice des jeux '+sg(last.game)+' W depuis le '+dfmt(series[0].day)+'">'+
+    ticks.map(v=>'<line x1="'+L+'" x2="'+(W-R)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="'+(v===0?'rgba(242,232,208,.45)':'rgba(201,162,74,.15)')+'"/><text x="'+(L-8)+'" y="'+(Y(v)+4)+'" text-anchor="end" font-size="12" fill="#a9b9a6">'+sg(Math.round(v))+'</text>').join('')+
+    '<text x="'+L+'" y="'+(H-8)+'" font-size="12" fill="#a9b9a6">'+dfmt(series[0].day)+'</text><text x="'+(W-R)+'" y="'+(H-8)+'" text-anchor="end" font-size="12" fill="#a9b9a6">'+dfmt(last.day)+'</text>'+
+    '<path d="'+path('game')+'" fill="none" stroke="#7fc8a9" stroke-width="2" stroke-linejoin="round"/><path d="'+path('real')+'" fill="none" stroke="#e8c872" stroke-width="2.5" stroke-linejoin="round"/>'+
+    '<line id="pCur" y1="'+T+'" y2="'+(H-B)+'" stroke="rgba(242,232,208,.5)" visibility="hidden"/><rect x="'+L+'" y="'+T+'" width="'+(W-L-R)+'" height="'+(H-T-B)+'" fill="transparent" id="pHit"/></svg><div class="ptip" id="pTip" hidden></div>';
+  const svg=box.querySelector('svg'),tip=$('#pTip'),cur=$('#pCur');
+  const move=e=>{const r=svg.getBoundingClientRect(),x=(e.clientX-r.left)*W/r.width,i=Math.max(0,Math.min(n-1,Math.round((x-L)/((W-L-R)/Math.max(1,n-1))))),p=series[i];
+    cur.setAttribute('x1',X(i));cur.setAttribute('x2',X(i));cur.setAttribute('visibility','visible');
+    tip.hidden=false;tip.style.left=(X(i)*r.width/W)+'px';tip.innerHTML='<b>'+dfmt(p.day)+'</b><br>Réel : '+sg(p.real)+' W<br>Jeux : '+sg(p.game)+' W'};
+  $('#pHit').addEventListener('pointermove',move);$('#pHit').addEventListener('pointerleave',()=>{tip.hidden=true;cur.setAttribute('visibility','hidden')});
+}
 async function loadRace(){const{data,error}=await sb.rpc('contest_board');if(!error){race=data;raceRender()}}
 function raceRender(){const el=$('#race');if(!race)return;
   if(admin()&&!cDirty){$('#cOn').value=race.on?'1':'0';['#cP1','#cP2','#cP3'].forEach((id,i)=>$(id).value=race.prizes[i]??0)}
