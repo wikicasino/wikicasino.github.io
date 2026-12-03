@@ -224,7 +224,7 @@ dialog.placard p{margin:0 0 12px}
       <button type="button" class="gcard" data-go="blackjack" data-k="bj_on"><span class="ico" aria-hidden="true">🃏</span><b>Blackjack</b><span class="d">Approche-toi de 21 sans le dépasser et fais mieux que le croupier.</span><span class="go">Jouer</span></button>
       <button type="button" class="gcard" data-go="keno" data-k="keno_on"><span class="ico" aria-hidden="true">🔢</span><b>Keno</b><span class="d">Choisis de 1 à 10 numéros. Plus tu en retrouves parmi les 20 tirés, plus tu gagnes.</span><span class="go">Jouer</span></button>
       <button type="button" class="gcard" data-go="grattage" data-k="scratch_on"><span class="ico" aria-hidden="true">🎟️</span><b>Tickets à gratter</b><span class="d">Banco, Astro ou Black Jack : gratte le ticket et découvre tout de suite si tu as gagné.</span><span class="go">Jouer</span></button>
-      <button type="button" class="gcard" data-go="plinko" data-k="plinko_on"><span class="ico" aria-hidden="true">🟡</span><b>Plinko</b><span class="d">Lâche une bille et regarde-la rebondir jusqu'à une case : de x0,2 au centre jusqu'à x100 sur les bords.</span><span class="go">Jouer</span></button>
+      <button type="button" class="gcard" data-go="plinko" data-k="plinko_on"><span class="ico" aria-hidden="true">🟡</span><b>Plinko</b><span class="d">Lâche une bille et regarde-la rebondir jusqu'à une case : de x0 au centre jusqu'à x100 sur les bords.</span><span class="go">Jouer</span></button>
     </div>
   </section>
 
@@ -393,7 +393,7 @@ dialog.placard p{margin:0 0 12px}
         <p class="note">Les tickets rendent environ 70 % des mises aux joueurs : tu gardes environ 30 %. 3 tickets sur 10 gagnent quelque chose.</p>
         <h3>Plinko</h3>
         <div class="row"><div><label for="sPlk">État</label><select id="sPlk"><option value="1">Ouvert</option><option value="0">Fermé</option></select></div><div><label for="sPlkMax">Mise maximum</label><input id="sPlkMax" type="number" min="10" step="1"></div></div>
-        <p class="note">Le plinko rend environ 75,8 % des mises aux joueurs : tu gardes environ 24 %. Mise minimum 10 W.</p>
+        <p class="note">Le plinko rend environ 65 % des mises aux joueurs : tu gardes environ 35 %. La case du centre (x0) tombe une fois sur 4,4. Mise minimum 10 W.</p>
         <p><button class="btn pri" id="sSave">Enregistrer</button></p>
         <p class="note" id="wheelInfo"></p>
         <h3>Chances des gros gains</h3>
@@ -644,9 +644,9 @@ $('#cSave').addEventListener('click',async()=>{const v=id=>Math.floor(Number($(i
   if(!error)cDirty=false;toast(error?errMsg(error):'Concours enregistré');loadRace()});
 // ---------- Plinko ----------
 const PK_ROWS=12,pkCv=$('#pkCv'),pkCtx=pkCv.getContext&&pkCv.getContext('2d');let pkG=null,pkBalls=[],pkPending=0,pkFlash={},pkSlotHit={},pkRaf=0;
-const pkPay=()=>cfg.plinko_pay||[100,10,3,1.5,0.8,0.4,0.2,0.4,0.8,1.5,3,10,100];
+const pkPay=()=>cfg.plinko_pay||[100,10,3,1.5,0.7,0.3,0,0.3,0.7,1.5,3,10,100];
 const pkLbl=m=>'x'+String(m).replace('.',',');
-function pkCol(m){return m>=50?['#ff5a5f','#fff']:m>=10?['#ff8a3d','#1b1206']:m>=3?['#f2b84b','#1b1206']:m>=1.5?['#e8d27a','#1b1206']:m>=1?['#b9d98a','#1b1206']:m>=0.5?['#6fbf9a','#0b1f18']:['#3f8a73','#e8f3ec']}
+function pkCol(m){return m>=50?['#ff5a5f','#fff']:m>=10?['#ff8a3d','#1b1206']:m>=3?['#f2b84b','#1b1206']:m>=1.5?['#e8d27a','#1b1206']:m>=1?['#b9d98a','#1b1206']:m>=0.5?['#6fbf9a','#0b1f18']:m>0?['#3f8a73','#e8f3ec']:['#26332e','#a9b9a6']}
 function pkGeom(){const w=pkCv.clientWidth||520,h=w*0.92,d=window.devicePixelRatio||1;pkCv.width=w*d;pkCv.height=h*d;
   const s=w/(PK_ROWS+2.2),top=s*0.9,rowH=(h-top-s*1.5)/PK_ROWS;pkG={w,h,d,s,top,rowH,cx:w/2,slotY:top+PK_ROWS*rowH-rowH*0.15,pegR:Math.max(2.2,s*0.09),ballR:Math.max(4,s*0.2)}}
 function pkPeg(i,p){return[pkG.cx+(p-(i+2)/2)*pkG.s,pkG.top+i*pkG.rowH]}
