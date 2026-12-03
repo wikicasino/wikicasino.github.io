@@ -209,7 +209,7 @@ label{font-size:14px;display:block;margin-bottom:4px;color:var(--mut)}
   .pkrSeat .card{width:30px;height:42px}.pkrSeat .card .mid{font-size:16px}.pkrSeat .pkrCards{min-height:42px}
   .pkrBoard{gap:4px}.pkrBoard .card,.pkrSlot{width:36px;height:52px}.pkrBoard .card .mid{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.pkrSeat{transition:none}}
-.race .mine{margin:14px 0 0;font-weight:600;color:var(--ivory)}.race .last{margin:8px 0 0;color:var(--mut);font-size:14px}
+.pkrPlate span,.pkrPlate small{white-space:nowrap}.pkrPlate small{display:block;font-size:12px;color:#cfe0cf;font-variant-numeric:tabular-nums}.pkrSeat.mine .pkrCards{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.pkrSeat.mine .pkrCards[title]{cursor:pointer}.race .mine{margin:14px 0 0;font-weight:600;color:var(--ivory)}.race .last{margin:8px 0 0;color:var(--mut);font-size:14px}
 /* ---------- Historique et tableaux ---------- */
 .histHead{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin:28px 0 14px}.histHead h2{margin:0}
 .histTools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -511,7 +511,7 @@ dialog.placard p{margin:0 0 12px}
           <button type="button" class="btn pri" id="pkrCall">Checker</button>
           <span class="pkrRaiseBox" id="pkrRaiseBox"><input type="range" id="pkrRange" aria-label="Montant de la relance"><input type="number" id="pkrAmt" inputmode="numeric" aria-label="Relancer à"><button type="button" class="btn pri" id="pkrRaise">Relancer</button><button type="button" class="btn" id="pkrAllin">Tapis</button></span>
         </div>
-        <button type="button" class="btn" id="pkrLeave" hidden>Quitter la table</button>
+        <button type="button" class="btn" id="pkrHide" hidden aria-pressed="false">Masquer mes cartes</button><button type="button" class="btn" id="pkrLeave" hidden>Quitter la table</button>
       </div>
     </div>
   </section>
@@ -1044,7 +1044,7 @@ $('#pkGo').addEventListener('click',e=>{if(e.detail===0)pkTick()});
 addEventListener('resize',()=>{if(!$('[data-p=plinko]').hidden){pkGeom();pkKick()}});
 // ---------- Poker (Texas Hold'em entre joueurs) ----------
 const PKR_POS=[[50,90],[12,68],[14,22],[50,7],[86,22],[88,68]],PKR_POS_M=[[50,92],[13,70],[13,30],[50,8],[87,30],[87,70]];
-let pkr=null,pkrOff=0,pkrTimer=0,pkrBusy=false,pkrKey='';
+let pkr=null,pkrOff=0,pkrTimer=0,pkrBusy=false,pkrKey='';let pkrPeek=false,pkrHide=false;try{pkrHide=localStorage.getItem('wc-pkr-hide')==='1'}catch(e){}
 const pkrSec=$('[data-p=poker]');
 const pkrName=id=>(profiles[id]&&profiles[id].pseudo)||'Joueur';
 const pkrCard=c=>c==='?'?'<div class="card pkrBack" role="img" aria-label="Carte cachée"></div>':cardHTML(c,false);
@@ -1054,10 +1054,10 @@ function pkrRender(){if(!pkr)return;const s=pkr,ms=s.me,live=pkrLive(s),pos=matc
   const lastP={};if(s.street==='done'&&s.last)for(const p of s.last.players)lastP[p.seat]=p;
   $('#pkrSeats').innerHTML=s.seats.map(st=>{const p=pos[(st.seat-1-rot+6)%6],style='left:'+p[0]+'%;top:'+p[1]+'%';
     if(!st.user_id)return '<div class="pkrSeat empty" style="'+style+'">'+(ms?'<span>Place libre</span>':'<button type="button" class="pkrSitBtn" data-seat="'+st.seat+'">S\'asseoir</button>')+'</div>';
-    const lp=lastP[st.seat],cards=lp&&lp.cards?lp.cards:st.cards,cls=['pkrSeat'];
+    const lp=lastP[st.seat],cards=lp&&lp.cards?lp.cards:st.cards,cls=['pkrSeat'],tot=live?(st.total||0):(lp&&lp.total||0),hideMine=st.user_id===uid&&live&&pkrHide&&!pkrPeek;
     if(live&&s.to_act===st.seat)cls.push('turn');if(st.folded&&live)cls.push('fold');if(st.user_id===uid)cls.push('mine');if(lp&&lp.won>0)cls.push('win');
-    return '<div class="'+cls.join(' ')+'" style="'+style+'"><div class="pkrCards">'+(cards&&!(st.folded&&live&&st.user_id!==uid)?cards.map(pkrCard).join(''):'')+'</div>'
-      +'<div class="pkrPlate"><b>'+esc(pkrName(st.user_id))+(st.leaving?' (part)':'')+'</b><span>'+fmt(st.stack)+' W'+(st.all_in&&live?' · tapis':'')+'</span>'+(live&&s.to_act===st.seat?'<i class="pkrClock"><i></i></i>':'')+'</div>'
+    return '<div class="'+cls.join(' ')+'" style="'+style+'"><div class="pkrCards"'+(st.user_id===uid&&live&&pkrHide?' title="Maintiens appuyé pour voir tes cartes"':'')+'>'+(cards&&!(st.folded&&live&&st.user_id!==uid)?(hideMine?cards.map(()=>pkrCard('?')):cards.map(pkrCard)).join(''):'')+'</div>'
+      +'<div class="pkrPlate"><b>'+esc(pkrName(st.user_id))+(st.leaving?' (part)':'')+'</b><span>Reste '+fmt(st.stack)+' W'+(st.all_in&&live?' · tapis':'')+'</span>'+(tot>0?'<small>Misé '+fmt(tot)+' W</small>':'')+(live&&s.to_act===st.seat?'<i class="pkrClock"><i></i></i>':'')+'</div>'
       +((live||s.street==='done')&&s.button===st.seat?'<span class="pkrDealer" title="Bouton du donneur">D</span>':'')
       +(live&&st.bet>0?'<span class="pkrBet">'+fmt(st.bet)+' W</span>':'')
       +(lp&&lp.won>0?'<span class="pkrWon">+'+fmt(lp.won)+' W</span>':'')+(lp&&lp.hand?'<span class="pkrHand">'+esc(lp.hand)+'</span>':'')+'</div>'}).join('');
@@ -1069,7 +1069,7 @@ function pkrRender(){if(!pkr)return;const s=pkr,ms=s.me,live=pkrLive(s),pos=matc
     :s.street==='done'&&s.last?s.last.players.filter(p=>p.won>0).map(p=>pkrName(p.user_id)+' gagne '+fmt(p.won)+' W'+(p.hand?' ('+p.hand+')':'')).join(' · ')
     :s.on===false?'':seated<2?'En attente d\'un deuxième joueur…':'La prochaine main va commencer…';
   const mine=s.seats.find(x=>x.seat===ms),myTurn=live&&ms&&s.to_act===ms;
-  $('#pkrSitBox').hidden=!!ms;$('#pkrLeave').hidden=!ms;$('#pkrAct').hidden=!myTurn;
+  $('#pkrSitBox').hidden=!!ms;$('#pkrLeave').hidden=!ms;$('#pkrHide').hidden=!ms;$('#pkrHide').textContent=pkrHide?'Afficher mes cartes':'Masquer mes cartes';$('#pkrHide').setAttribute('aria-pressed',pkrHide?'true':'false');$('#pkrAct').hidden=!myTurn;
   if(!ms&&document.activeElement!==$('#pkrBuy')&&!$('#pkrBuy').value)$('#pkrBuy').value=Math.max(s.bb,Math.min(1000,(me_bal())||0));
   if(myTurn){const tc=s.to_call;$('#pkrCall').dataset.a=tc>0?'call':'check';$('#pkrCall').textContent=tc>0?(tc>=mine.stack?'Suivre à tapis ('+fmt(mine.stack)+' W)':'Suivre '+fmt(tc)+' W'):'Checker';
     const canRaise=s.max_to>s.current_bet;$('#pkrRaiseBox').hidden=!canRaise;
@@ -1098,6 +1098,10 @@ $('#pkrRaise').addEventListener('click',()=>{const v=Math.floor(Number($('#pkrAm
 $('#pkrRange').addEventListener('input',()=>{$('#pkrAmt').value=$('#pkrRange').value;pkrLabel()});
 $('#pkrAmt').addEventListener('input',()=>{$('#pkrRange').value=$('#pkrAmt').value;pkrLabel()});
 addEventListener('resize',()=>{if(!pkrSec.hidden)pkrRender()});
+$('#pkrHide').addEventListener('click',()=>{pkrHide=!pkrHide;pkrPeek=false;try{localStorage.setItem('wc-pkr-hide',pkrHide?'1':'0')}catch(e){}pkrRender()});
+$('#pkrSeats').addEventListener('pointerdown',e=>{if(!pkrHide||!e.target.closest('.pkrSeat.mine .pkrCards'))return;e.preventDefault();try{$('#pkrSeats').setPointerCapture(e.pointerId)}catch(x){}pkrPeek=true;pkrRender()});
+$('#pkrSeats').addEventListener('contextmenu',e=>{if(e.target.closest('.pkrSeat.mine .pkrCards'))e.preventDefault()});
+const pkrUnpeek=()=>{if(pkrPeek){pkrPeek=false;pkrRender()}};for(const ev of ['pointerup','pointercancel','blur'])addEventListener(ev,pkrUnpeek);
 
 let oDirty=false;
 for(const id of ['#oX5','#oX10','#oX25'])$(id).addEventListener('input',()=>{oDirty=true;oddsPreview()});
