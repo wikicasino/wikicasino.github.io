@@ -89,7 +89,7 @@ label{font-size:14px;display:block;margin-bottom:4px;color:var(--mut)}
 .pchart{position:relative;margin:6px 0 18px}.pchart svg{display:block;width:100%;height:auto}
 .pleg{display:flex;gap:18px;flex-wrap:wrap;margin:0 0 8px;font-size:14px;color:#cfe0cf}.pleg i{display:inline-block;width:14px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
 .ptip{position:absolute;top:0;pointer-events:none;padding:8px 10px;border-radius:10px;background:#0b1f18;border:1px solid var(--brass);font-size:13px;line-height:1.5;white-space:nowrap;transform:translateX(-50%)}
-.pkBoard{width:min(560px,100%);margin:0 auto}.pkBoard canvas{display:block;width:100%;height:auto;touch-action:manipulation}
+.pkBoard{width:min(560px,100%);margin:0 auto}#pkGo{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.pkBoard canvas{display:block;width:100%;height:auto;touch-action:manipulation}
 .pkHist{display:flex;gap:5px;flex-wrap:wrap;min-height:30px}.pkHist span{padding:4px 9px;border-radius:999px;font:600 13px Jost,sans-serif;color:#1b1206;animation:pop .3s ease-out}
 .race .mine{margin:12px 0 0;font-weight:600;color:var(--ivory)}.race .last{margin:8px 0 0;color:var(--mut);font-size:14px}
 @media(prefers-reduced-motion:reduce){.res .out,[data-p].enter,.kn.hit{animation:none}.tZone.shine::after{display:none}}
@@ -308,6 +308,7 @@ dialog.placard p{margin:0 0 12px}
         <p id="pkInfo"></p>
         <div><label for="pkStake">Mise (wikibidous)</label><input id="pkStake" type="number" min="10" step="1" value="10" inputmode="numeric"><div class="chips" data-for="pkStake"><button type="button" data-v="10">10</button><button type="button" data-v="25">25</button><button type="button" data-v="50">50</button><button type="button" data-v="max">Max</button></div></div>
         <button class="big" id="pkGo">Lâcher une bille</button>
+        <p class="note">Maintiens le bouton enfoncé pour lâcher des billes en continu.</p>
         <div class="pkHist" id="pkHist" aria-label="Dernières billes"></div>
         <div class="res" id="pkRes" aria-live="polite"></div>
       </div>
@@ -460,7 +461,7 @@ const when=d=>new Date(d).toLocaleString('fr-FR',{day:'numeric',month:'short',ho
 async function loadTop(){
   const{data,error}=await sb.from('plays').select('user_id,cost,payout,card_name,created_at').in('mode',['roue','blackjack','keno','grattage','plinko']).order('payout',{ascending:false,nullsFirst:false}).limit(60);
   if(error){toast('Chargement impossible : '+errMsg(error));return}
-  topPlays=data.filter(p=>(p.payout||0)>p.cost).sort((a,b)=>(b.payout-b.cost)-(a.payout-a.cost)||new Date(b.created_at)-new Date(a.created_at)).slice(0,20);renderTop();
+  topPlays=data.filter(p=>(p.payout||0)>p.cost&&!(profiles[p.user_id]&&profiles[p.user_id].is_admin)).sort((a,b)=>(b.payout-b.cost)-(a.payout-a.cost)||new Date(b.created_at)-new Date(a.created_at)).slice(0,20);renderTop();
 }
 function renderTop(){
   $('#top').innerHTML=!topPlays?"<tr><td colspan='6' class='note'>Chargement…</td></tr>":topPlays.length?topPlays.map((p,i)=>'<tr><td class="rk">'+(i+1)+'</td><td>'+esc(nm(p.user_id))+'</td><td class="n">'+fmt(p.cost)+'</td><td>'+esc(String(p.card_name||'').replace('.',','))+'</td><td class="n">+'+fmt(p.payout-p.cost)+'</td><td>'+esc(when(p.created_at))+'</td></tr>').join(''):"<tr><td colspan='6' class='note'>Aucun gain pour l'instant.</td></tr>";
@@ -633,7 +634,7 @@ function raceRender(){const el=$('#race');if(!race)return;
   const li=[0,1,2].map(i=>{const r=rows[i],pz='+'+fmt(race.prizes[i]||0)+' W';
     return r?'<li'+(r.user_id===uid?' class="me"':'')+'><span class="n">'+med[i]+' '+name(r.user_id)+'</span><b>'+fmt(r.wagered)+' W</b><em>'+pz+'</em></li>':'<li class="empty"><span class="n">'+med[i]+' Place libre</span><em>'+pz+'</em></li>'}).join('');
   const k=rows.findIndex(r=>r.user_id===uid),my=k>=0?rows[k].wagered:0;
-  const mine=k>=0&&k<3?(k===0?'Tu es en tête avec '+fmt(my)+' W misés. Garde ta place !':'Tu es '+(k+1)+'e avec '+fmt(my)+' W misés. Le '+k+(k===1?'er':'e')+' est à '+fmt(rows[k-1].wagered-my+1)+' W.')
+  const mine=admin()?'Ton compte admin ne participe pas à la course.':k>=0&&k<3?(k===0?'Tu es en tête avec '+fmt(my)+' W misés. Garde ta place !':'Tu es '+(k+1)+'e avec '+fmt(my)+' W misés. Le '+k+(k===1?'er':'e')+' est à '+fmt(rows[k-1].wagered-my+1)+' W.')
     :rows.length<3?'Mise n\'importe quel montant pour entrer sur le podium.':'Toi : '+(k>=0?(k+1)+'e, ':'')+fmt(my)+' W misés. Encore '+fmt(rows[2].wagered-my+1)+' W pour entrer sur le podium.';
   const last=race.last&&race.last.length?'<p class="last">Semaine dernière : '+race.last.map(r=>med[r.rank-1]+' '+name(r.user_id)+(r.prize?' (+'+fmt(r.prize)+' W)':'')).join(', ')+'</p>':'';
   el.innerHTML='<h3>🏁 Course de la semaine <span class="when">· fin dans '+(d?d+' j ':'')+h+' h'+(d?'':' '+mn+' min')+'</span></h3><p class="rule">Chaque wikibidou misé compte, gagné ou perdu. Le podium est payé automatiquement dimanche à 22 h.</p><ol>'+li+'</ol><p class="mine">'+mine+'</p>'+last}
@@ -676,13 +677,23 @@ function pkLand(b){pkPending-=b.payout;freezeBal=pkPending>0?me().balance-pkPend
   resShow('pkRes',b.payout>b.stake?pkLbl(b.mult)+' : +'+fmt(b.payout-b.stake)+' W':b.payout===b.stake?pkLbl(b.mult)+' : mise rendue':pkLbl(b.mult)+' : −'+fmt(b.stake-b.payout)+' W',b.payout-b.stake,b.after,Number(b.mult)>=10);
   if(!pkBalls.some(x=>!x.done))load()}
 function pkInfoRender(){$('#pkInfo').textContent=cfg.plinko_on===false?'Le plinko est fermé pour le moment.':'Mise de 10 à '+fmt(cfg.plinko_max_bet||100)+' W par bille.';
-  const act=me().status!=='pending'&&me().status!=='refused';$('#pkGo').disabled=!act||cfg.plinko_on===false||(me().balance||0)-(pkPending>0?pkPending:0)<10||pkBalls.length>=6;if(pkG)pkKick()}
-$('#pkGo').addEventListener('click',async()=>{const st=Math.floor(Number($('#pkStake').value)||0);if(st<10)return toast('Mise minimum : 10 W');if(pkBalls.length>=6)return;
-  $('#pkGo').disabled=true;const{data,error}=await sb.rpc('plinko_play',{p_stake:st});
-  if(error){toast(errMsg(error));render();return}
+  const act=me().status!=='pending'&&me().status!=='refused';$('#pkGo').disabled=!act||cfg.plinko_on===false||(me().balance||0)-(pkPending>0?pkPending:0)<10;if(pkG)pkKick()}
+let pkReq=0,pkHoldT=0,pkHoldI=0;
+async function pkDrop(){const st=Math.floor(Number($('#pkStake').value)||0);if(st<10){toast('Mise minimum : 10 W');return false}
+  if(pkBalls.length>=12||pkReq>=3)return true;
+  if((me().balance||0)-pkPending<st){toast('Solde insuffisant');return false}
+  pkReq++;const{data,error}=await sb.rpc('plinko_play',{p_stake:st});pkReq--;
+  if(error){toast(errMsg(error));render();return false}
   if(profiles[uid])profiles[uid].balance=data.balance;pkPending+=data.payout;freezeBal=data.balance-pkPending;
   if(!pkG)pkGeom();pkBalls.push({path:data.path,slot:data.slot,mult:data.mult,payout:data.payout,stake:st,after:data.balance,t0:performance.now()+(rm()?-PK_STEP*PK_ROWS:PK_STEP),hit:-1});
-  render();pkKick()});
+  render();pkKick();return true}
+function pkStop(){clearTimeout(pkHoldT);clearInterval(pkHoldI);pkHoldT=pkHoldI=0}
+const pkTick=()=>pkDrop().then(ok=>{if(!ok)pkStop()});
+$('#pkGo').addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0)return;e.preventDefault();pkStop();pkTick();pkHoldT=setTimeout(()=>{pkHoldI=setInterval(pkTick,220)},400)});
+for(const ev of ['pointerup','pointerleave','pointercancel'])$('#pkGo').addEventListener(ev,pkStop);
+addEventListener('blur',pkStop);
+$('#pkGo').addEventListener('contextmenu',e=>e.preventDefault());
+$('#pkGo').addEventListener('click',e=>{if(e.detail===0)pkTick()});
 addEventListener('resize',()=>{if(!$('[data-p=plinko]').hidden){pkGeom();pkKick()}});
 let oDirty=false;
 for(const id of ['#oX5','#oX10','#oX25'])$(id).addEventListener('input',()=>{oDirty=true;oddsPreview()});
