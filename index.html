@@ -282,7 +282,7 @@ td.rk{font:700 18px var(--serif);color:var(--brass-hi);width:3em}
 .slotc{flex:none;width:76px;height:108px;border:2px dashed rgba(242,232,208,.28);border-radius:9px}.slotc+.slotc{margin-left:10px}
 .card.deal{animation:deal .38s cubic-bezier(.2,1.2,.4,1) both}
 @keyframes deal{from{transform:translate(60px,-50px) rotate(14deg) scale(.9);opacity:0}}
-.bjActs{display:flex;gap:8px;flex-wrap:wrap}.bjActs .big{flex:1 1 30%;padding-inline:12px}
+.bjActs{display:flex;gap:8px;flex-wrap:wrap}.hand.cur .who{color:var(--brass-hi)}.hand.cur .who::after{content:'à jouer';font-size:12px;padding:1px 8px;border-radius:999px;border:1px solid currentColor}.bjActs .big{flex:1 1 30%;padding-inline:12px}
 .kGrid{display:grid;grid-template-columns:repeat(10,1fr);gap:5px;width:100%;max-width:470px}
 .kn{aspect-ratio:1;border-radius:50%;border:1px solid rgba(242,232,208,.3);background:rgba(0,0,0,.18);color:var(--ivory);font:600 14px Jost,sans-serif;cursor:pointer;padding:0;min-width:0;transition:transform .12s}
 .kn:hover{border-color:var(--brass-hi);transform:scale(1.08)}.kn:focus-visible{outline:3px solid var(--brass-hi);outline-offset:1px}
@@ -442,15 +442,15 @@ dialog.placard p{margin:0 0 12px}
     <div class="stage">
       <div class="bjTable" aria-live="polite">
         <div class="hand"><div class="who">Croupier <b id="bjDT"></b></div><div class="cards" id="bjDealer"><div class="slotc"></div><div class="slotc"></div></div></div>
-        <div class="hand"><div class="who">Toi <b id="bjPT"></b></div><div class="cards" id="bjPlayer"><div class="slotc"></div><div class="slotc"></div></div></div>
+        <div class="hand"><div class="who">Toi <b id="bjPT"></b></div><div class="cards" id="bjPlayer"><div class="slotc"></div><div class="slotc"></div></div></div><div class="hand" id="bjH2" hidden><div class="who">Toi, main 2 <b id="bjPT2"></b></div><div class="cards" id="bjPlayer2"></div></div>
       </div>
       <div class="ctrl">
         <div class="gh"><h2>Blackjack</h2><button type="button" class="help" aria-expanded="false" aria-controls="hBj" aria-label="Comment jouer">?</button></div>
-        <div class="rules" id="hBj" hidden>Le but : finir plus près de 21 que le croupier, sans dépasser 21. Les figures valent 10, l'as vaut 1 ou 11. <b>Tirer</b> : une carte de plus. <b>Rester</b> : tu t'arrêtes. <b>Doubler</b> : ta mise est doublée et tu reçois une seule carte. Un blackjack (as + 10 ou figure d'entrée) paie plus qu'une victoire normale.</div>
+        <div class="rules" id="hBj" hidden>Le but : finir plus près de 21 que le croupier, sans dépasser 21. Les figures valent 10, l'as vaut 1 ou 11. <b>Tirer</b> : une carte de plus. <b>Rester</b> : tu t'arrêtes. <b>Doubler</b> : ta mise est doublée et tu reçois une seule carte. <b>Séparer</b> : avec deux cartes de même valeur, tu en fais deux mains avec une seconde mise égale, jouées l'une après l'autre (as séparés : une seule carte chacun, et 21 après séparation n'est pas un blackjack). Un blackjack (as + 10 ou figure d'entrée) paie plus qu'une victoire normale.</div>
         <p id="bjInfo"></p>
         <div id="bjBet" class="ctrl"><div><label for="bjStake">Mise (wikibidous)</label><input id="bjStake" type="number" min="1" step="1" value="10" inputmode="numeric"><div class="chips" data-for="bjStake"><button type="button" data-v="10">10</button><button type="button" data-v="25">25</button><button type="button" data-v="50">50</button><button type="button" data-v="max">Max</button></div></div>
           <button class="big" id="bjDeal">Distribuer</button></div>
-        <div class="bjActs" id="bjActs" hidden><button class="big" id="bjHit">Tirer</button><button class="big alt" id="bjStand">Rester</button><button class="big alt" id="bjDouble">Doubler</button></div>
+        <div class="bjActs" id="bjActs" hidden><button class="big" id="bjHit">Tirer</button><button class="big alt" id="bjStand">Rester</button><button class="big alt" id="bjDouble">Doubler</button><button class="big alt" id="bjSplit" hidden>Séparer</button></div>
         <div class="res" id="bjRes"></div>
       </div>
     </div>
@@ -1150,15 +1150,17 @@ function bjDraw(player,dealer){
   $('#bjPlayer').innerHTML=player.map((c,i)=>cardHTML(c,i>=bjSeen.p)).join('');
   $('#bjDealer').innerHTML=dealer.map((c,i)=>cardHTML(c,i>=bjSeen.d||(c!=='??'&&i===1&&bjSeen.hidden))).join('');
   bjSeen={p:player.length,d:dealer.length,hidden:dealer[1]==='??'};
-  $('#bjPT').textContent=player.length?bjVal(player):'';$('#bjDT').textContent=dealer.length?bjVal(dealer):'';
+  $('#bjPT').textContent=player.length?bjVal(player):'';$('#bjDT').textContent=dealer.length?bjVal(dealer):'';bjDraw2();
 }
+function bjDraw2(){const sp=!!(bj&&bj.split),pl=!!(bj&&bj.status==='playing');$('#bjH2').hidden=!sp;if(sp){$('#bjPlayer2').innerHTML=(bj.hand2||[]).map(c=>cardHTML(c,false)).join('');$('#bjPT2').textContent=bjVal(bj.hand2||[])}$('#bjPlayer').parentElement.classList.toggle('cur',sp&&pl&&bj.cur!==2);$('#bjH2').classList.toggle('cur',sp&&pl&&bj.cur===2)}
 function bjControls(){
   const playing=!!bj&&bj.status==='playing';
   $('#bjActs').hidden=!playing;$('#bjBet').hidden=playing;
-  for(const id of ['#bjHit','#bjStand','#bjDouble'])$(id).disabled=busy;
+  for(const id of ['#bjHit','#bjStand','#bjDouble','#bjSplit'])$(id).disabled=busy;$('#bjSplit').hidden=!(playing&&bj.can_split);if(playing&&bj.can_split)$('#bjSplit').disabled=busy||(me().balance||0)<bj.stake;
   if(playing)$('#bjDouble').disabled=busy||!bj.can_double||(me().balance||0)<bj.stake;
 }
 function bjMessage(st){
+  if(st.split){const r=x=>x==='gagné'?'gagnée':x==='égalité'?'égalité':'perdue',g=(st.payout||0)-st.bet;return 'Main 1 '+r(st.result)+', main 2 '+r(st.result2)+' : '+(g>0?'+':g<0?'−':'')+fmt(Math.abs(g))+' W'}
   const gain=(st.payout||0)-st.bet;
   return st.result==='blackjack'?'Blackjack ! +'+fmt(gain)+' W':st.result==='gagné'?(st.dealer_total>21?'Le croupier dépasse 21 : ':'Gagné : ')+'+'+fmt(gain)+' W':st.result==='égalité'?(st.dealer_total===22?'Le croupier fait 22 : égalité, ta mise est rendue':'Égalité : ta mise est rendue'):(st.player_total>21?'Tu dépasses 21 : ':'Perdu : ')+'−'+fmt(st.bet)+' W';
 }
@@ -1189,6 +1191,7 @@ $('#bjDeal').addEventListener('click',()=>{
 $('#bjHit').addEventListener('click',()=>bj&&bjCall('bj_hit',{p_id:bj.id}));
 $('#bjStand').addEventListener('click',()=>bj&&bjCall('bj_stand',{p_id:bj.id}));
 $('#bjDouble').addEventListener('click',()=>bj&&bjCall('bj_double',{p_id:bj.id}));
+$('#bjSplit').addEventListener('click',()=>bj&&bjCall('bj_split',{p_id:bj.id}));
 async function bjResume(){const{data}=await sb.rpc('bj_state');if(data){bjSeen={p:0,d:0};bj=data;bjDraw(data.player,data.dealer);bjControls();$('#bjRes').textContent='Main en cours : à toi de jouer.'}}
 
 function bjEdgeNote(){
