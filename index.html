@@ -209,7 +209,7 @@ label{font-size:14px;display:block;margin-bottom:4px;color:var(--mut)}
   .pkrSeat .card{width:30px;height:42px}.pkrSeat .card .mid{font-size:16px}.pkrSeat .pkrCards{min-height:42px}
   .pkrBoard{gap:4px}.pkrBoard .card,.pkrSlot{width:36px;height:52px}.pkrBoard .card .mid{font-size:17px}}
 @media(prefers-reduced-motion:reduce){.pkrSeat{transition:none}}
-.pkrPlate span,.pkrPlate small{white-space:nowrap}.pkrPlate small{display:block;font-size:12px;color:#cfe0cf;font-variant-numeric:tabular-nums}.pkrSeat.mine .pkrCards{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.pkrSeat.mine .pkrCards[title]{cursor:pointer}.race .mine{margin:14px 0 0;font-weight:600;color:var(--ivory)}.race .last{margin:8px 0 0;color:var(--mut);font-size:14px}
+.pkrPlate span,.pkrPlate small{white-space:nowrap}.pkrPlate small{display:block;font-size:12px;color:#cfe0cf;font-variant-numeric:tabular-nums}.pkrSeat.mine .pkrCards{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}.pkrSeat.mine .pkrCards[title]{cursor:pointer}.pkrChips{display:inline-flex;flex-direction:column;align-items:center;gap:3px;line-height:1.2;--cw:24px}.pkrStks{display:flex;align-items:flex-end;gap:3px}.pkrStk{display:flex;flex-direction:column-reverse}.pkrChip{display:block;width:var(--cw);height:calc(var(--cw)*.42);border-radius:50%;background:radial-gradient(closest-side,var(--c) 58%,var(--s) 60% 64%,transparent 66%),repeating-conic-gradient(var(--c) 0 24deg,var(--s) 24deg 36deg);border:1px solid rgba(0,0,0,.5);box-shadow:0 2px 0 rgba(0,0,0,.5)}.pkrChip+.pkrChip{margin-bottom:calc(var(--cw)*-.26)}.pkrPlate .pkrChips{display:flex;margin-top:4px;--cw:20px}.pkrPlate .pkrChips small{display:block;font-size:13px;color:var(--brass-hi)}.pkrBetC small{font:700 12px Jost,sans-serif;color:var(--brass-hi)}.pkrPot .pkrChips small{font:inherit;color:inherit}.pkrPotC{--cw:30px}.pkrBuyChips{min-height:16px}.pkrBuyChips .pkrChips{align-items:flex-start;--cw:30px}@media(max-width:700px){.pkrChips{--cw:18px}.pkrPotC{--cw:22px}.pkrPlate .pkrChips{--cw:15px}}.race .mine{margin:14px 0 0;font-weight:600;color:var(--ivory)}.race .last{margin:8px 0 0;color:var(--mut);font-size:14px}
 /* ---------- Historique et tableaux ---------- */
 .histHead{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between;margin:28px 0 14px}.histHead h2{margin:0}
 .histTools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -505,7 +505,7 @@ dialog.placard p{margin:0 0 12px}
         <div id="pkrSeats"></div>
       </div>
       <div class="pkrBar">
-        <div class="pkrSitBox" id="pkrSitBox"><label for="pkrBuy">Cave (wikibidous posés sur la table)</label><input id="pkrBuy" type="number" min="20" step="10" inputmode="numeric"><span class="note">Puis clique sur « S'asseoir » à une place libre.</span></div>
+        <div class="pkrSitBox" id="pkrSitBox"><label for="pkrBuy">Cave (wikibidous posés sur la table)</label><input id="pkrBuy" type="number" min="20" step="10" inputmode="numeric"><span class="pkrBuyChips" id="pkrBuyChips" aria-hidden="true"></span><span class="note">Puis clique sur « S'asseoir » à une place libre.</span></div>
         <div class="pkrAct" id="pkrAct" hidden>
           <button type="button" class="btn" id="pkrFold">Se coucher</button>
           <button type="button" class="btn pri" id="pkrCall">Checker</button>
@@ -1049,6 +1049,9 @@ const pkrSec=$('[data-p=poker]');
 const pkrName=id=>(profiles[id]&&profiles[id].pseudo)||'Joueur';
 const pkrCard=c=>c==='?'?'<div class="card pkrBack" role="img" aria-label="Carte cachée"></div>':cardHTML(c,false);
 const pkrLive=s=>['preflop','flop','turn','river'].includes(s.street);
+const PKR_DEN=[[5000,'#e2742a','#fff3e0'],[1000,'#e8bd2e','#5a3c00'],[500,'#6b3fa0','#fff'],[100,'#222','#e8e8e8'],[25,'#2e8b4a','#fff'],[5,'#c8302e','#fff'],[1,'#f2efe6','#2b5fb3']];
+function pkrChips(n,txt,cls){n=Math.max(0,Math.floor(n||0));let h='',r=n;for(const[d,c,s]of PKR_DEN){const k=Math.floor(r/d);r-=k*d;if(!k)continue;h+='<span class="pkrStk" title="'+k+' × '+fmt(d)+' W">'+('<i class="pkrChip" style="--c:'+c+';--s:'+s+'"></i>').repeat(Math.min(k,8))+'</span>'}return '<span class="pkrChips'+(cls?' '+cls:'')+'" title="'+fmt(n)+' W"><span class="pkrStks">'+h+'</span>'+(txt===false?'':'<small>'+(txt||fmt(n)+' W')+'</small>')+'</span>'}
+const pkrBuyShow=()=>{$('#pkrBuyChips').innerHTML=pkrChips(Math.floor(Number($('#pkrBuy').value)||0),false)};
 function pkrRender(){if(!pkr)return;const s=pkr,ms=s.me,live=pkrLive(s),pos=matchMedia('(max-width:700px)').matches?PKR_POS_M:PKR_POS,rot=ms?ms-1:0;
   $('#pkrInfo').textContent=s.on===false?'La table est fermée pour le moment.':'No-Limit, blindes '+fmt(s.sb)+' / '+fmt(s.bb)+' W. Commission de '+String(s.rake_pct).replace('.',',')+' % du pot (plafond '+fmt(s.rake_cap)+' W), seulement si le flop est sorti.';
   const lastP={};if(s.street==='done'&&s.last)for(const p of s.last.players)lastP[p.seat]=p;
@@ -1057,20 +1060,20 @@ function pkrRender(){if(!pkr)return;const s=pkr,ms=s.me,live=pkrLive(s),pos=matc
     const lp=lastP[st.seat],cards=lp&&lp.cards?lp.cards:st.cards,cls=['pkrSeat'],tot=live?(st.total||0):(lp&&lp.total||0),hideMine=st.user_id===uid&&live&&pkrHide&&!pkrPeek;
     if(live&&s.to_act===st.seat)cls.push('turn');if(st.folded&&live)cls.push('fold');if(st.user_id===uid)cls.push('mine');if(lp&&lp.won>0)cls.push('win');
     return '<div class="'+cls.join(' ')+'" style="'+style+'"><div class="pkrCards"'+(st.user_id===uid&&live&&pkrHide?' title="Maintiens appuyé pour voir tes cartes"':'')+'>'+(cards&&!(st.folded&&live&&st.user_id!==uid)?(hideMine?cards.map(()=>pkrCard('?')):cards.map(pkrCard)).join(''):'')+'</div>'
-      +'<div class="pkrPlate"><b>'+esc(pkrName(st.user_id))+(st.leaving?' (part)':'')+'</b><span>Reste '+fmt(st.stack)+' W'+(st.all_in&&live?' · tapis':'')+'</span>'+(tot>0?'<small>Misé '+fmt(tot)+' W</small>':'')+(live&&s.to_act===st.seat?'<i class="pkrClock"><i></i></i>':'')+'</div>'
+      +'<div class="pkrPlate"><b>'+esc(pkrName(st.user_id))+(st.leaving?' (part)':'')+'</b>'+pkrChips(st.stack,'Reste '+fmt(st.stack)+' W'+(st.all_in&&live?' · tapis':''))+(tot>0?'<small>Misé '+fmt(tot)+' W</small>':'')+(live&&s.to_act===st.seat?'<i class="pkrClock"><i></i></i>':'')+'</div>'
       +((live||s.street==='done')&&s.button===st.seat?'<span class="pkrDealer" title="Bouton du donneur">D</span>':'')
-      +(live&&st.bet>0?'<span class="pkrBet">'+fmt(st.bet)+' W</span>':'')
+      +(live&&st.bet>0?pkrChips(st.bet,null,'pkrBetC'):'')
       +(lp&&lp.won>0?'<span class="pkrWon">+'+fmt(lp.won)+' W</span>':'')+(lp&&lp.hand?'<span class="pkrHand">'+esc(lp.hand)+'</span>':'')+'</div>'}).join('');
   const board=(s.street==='done'&&s.last?s.last.board:s.board)||[];
   $('#pkrBoard').innerHTML=[0,1,2,3,4].map(i=>board[i]?pkrCard(board[i]):'<div class="pkrSlot"></div>').join('');
-  $('#pkrPot').textContent=live?'Pot : '+fmt(s.pot)+' W':s.street==='done'&&s.last?'Pot : '+fmt(s.last.pot)+' W'+(s.last.rake?' (commission '+fmt(s.last.rake)+' W)':''):'';
+  $('#pkrPot').innerHTML=live?pkrChips(s.pot,'Pot : '+fmt(s.pot)+' W','pkrPotC'):s.street==='done'&&s.last?pkrChips(s.last.pot,'Pot : '+fmt(s.last.pot)+' W'+(s.last.rake?' (commission '+fmt(s.last.rake)+' W)':''),'pkrPotC'):'';
   const seated=s.seats.filter(x=>x.user_id).length,actor=s.seats.find(x=>x.seat===s.to_act);
   $('#pkrMsg').textContent=live?(s.to_act===ms?'À toi de jouer':'Au tour de '+(actor?pkrName(actor.user_id):'…'))
     :s.street==='done'&&s.last?s.last.players.filter(p=>p.won>0).map(p=>pkrName(p.user_id)+' gagne '+fmt(p.won)+' W'+(p.hand?' ('+p.hand+')':'')).join(' · ')
     :s.on===false?'':seated<2?'En attente d\'un deuxième joueur…':'La prochaine main va commencer…';
   const mine=s.seats.find(x=>x.seat===ms),myTurn=live&&ms&&s.to_act===ms;
   $('#pkrSitBox').hidden=!!ms;$('#pkrLeave').hidden=!ms;$('#pkrHide').hidden=!ms;$('#pkrHide').textContent=pkrHide?'Afficher mes cartes':'Masquer mes cartes';$('#pkrHide').setAttribute('aria-pressed',pkrHide?'true':'false');$('#pkrAct').hidden=!myTurn;
-  if(!ms&&document.activeElement!==$('#pkrBuy')&&!$('#pkrBuy').value)$('#pkrBuy').value=Math.max(s.bb,Math.min(1000,(me_bal())||0));
+  if(!ms&&document.activeElement!==$('#pkrBuy')&&!$('#pkrBuy').value)$('#pkrBuy').value=Math.max(s.bb,Math.min(1000,(me_bal())||0));if(!ms)pkrBuyShow();
   if(myTurn){const tc=s.to_call;$('#pkrCall').dataset.a=tc>0?'call':'check';$('#pkrCall').textContent=tc>0?(tc>=mine.stack?'Suivre à tapis ('+fmt(mine.stack)+' W)':'Suivre '+fmt(tc)+' W'):'Checker';
     const canRaise=s.max_to>s.current_bet;$('#pkrRaiseBox').hidden=!canRaise;
     const key=s.hand_no+'|'+s.street+'|'+s.current_bet;
@@ -1097,6 +1100,7 @@ $('#pkrAllin').addEventListener('click',()=>pkrDo('poker_act',{p_action:'allin'}
 $('#pkrRaise').addEventListener('click',()=>{const v=Math.floor(Number($('#pkrAmt').value)||0);pkrDo('poker_act',v>=pkr.max_to?{p_action:'allin'}:{p_action:'raise',p_amount:v})});
 $('#pkrRange').addEventListener('input',()=>{$('#pkrAmt').value=$('#pkrRange').value;pkrLabel()});
 $('#pkrAmt').addEventListener('input',()=>{$('#pkrRange').value=$('#pkrAmt').value;pkrLabel()});
+$('#pkrBuy').addEventListener('input',pkrBuyShow);
 addEventListener('resize',()=>{if(!pkrSec.hidden)pkrRender()});
 $('#pkrHide').addEventListener('click',()=>{pkrHide=!pkrHide;pkrPeek=false;try{localStorage.setItem('wc-pkr-hide',pkrHide?'1':'0')}catch(e){}pkrRender()});
 $('#pkrSeats').addEventListener('pointerdown',e=>{if(!pkrHide||!e.target.closest('.pkrSeat.mine .pkrCards'))return;e.preventDefault();try{$('#pkrSeats').setPointerCapture(e.pointerId)}catch(x){}pkrPeek=true;pkrRender()});
