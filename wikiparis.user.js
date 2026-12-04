@@ -1,14 +1,14 @@
 // ==UserScript==
 // @name         Wikiparis – pont WikiMasters
-// @namespace    https://julesdev3001.github.io/wikiparis/
-// @version      1.2.0
+// @namespace    https://wikicasino.github.io/
+// @version      1.3.0
 // @description  Permet à l'Admin Wikiparis de synchroniser ta collection WikiMasters et de créer les échanges des cartes gagnées.
-// @match        https://julesdev3001.github.io/wikiparis/*
+// @match        https://wikicasino.github.io/*
 // @grant        GM_xmlhttpRequest
 // @connect      www.wiki-masters.com
 // @run-at       document-idle
-// @updateURL    https://julesdev3001.github.io/wikiparis/wikiparis.user.js
-// @downloadURL  https://julesdev3001.github.io/wikiparis/wikiparis.user.js
+// @updateURL    https://wikicasino.github.io/wikiparis.user.js
+// @downloadURL  https://wikicasino.github.io/wikiparis.user.js
 // ==/UserScript==
 (function () {
   'use strict';
